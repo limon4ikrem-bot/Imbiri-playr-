@@ -1,0 +1,6 @@
+{
+  "name": "Imbiri",
+  "description": "Локальный аудиоплеер для Windows с плейлистами, сменными обложками и точным регулятором громкости.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
