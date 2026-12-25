@@ -255,7 +255,7 @@ export function NowPlayingPanel({
   const hasLyrics = Boolean(track?.syncedLyrics || track?.lyrics);
 
   return (
-    <aside className="flex flex-col h-full w-full sm:w-80 bg-[#07101b] border-l border-white/[0.06] shrink-0 overflow-hidden">
+    <aside className="imbiri-nowplaying flex flex-col h-full w-full sm:w-80 bg-[#07101b] border-l border-white/[0.06] shrink-0 overflow-hidden">
       <div className="flex items-center justify-between gap-2 px-3 py-2.5 border-b border-white/[0.06] shrink-0">
         <div className="flex items-center gap-1 p-0.5 rounded-md bg-[#131a24]">
           <button

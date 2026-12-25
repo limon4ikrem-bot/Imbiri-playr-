@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {AppWallpaper} from './components/AppWallpaper';
 import {CoverArt} from './components/CoverArt';
 import {GooseLogo} from './components/GooseLogo';
 import {
@@ -64,11 +65,14 @@ import type {
   TrackItem,
   TrackRecord,
   UiScaleOption,
+  WallpaperId,
   WaveFilters,
   WaveTasteProfile,
 } from './types';
 
 const SETTINGS_KEY = 'imbiri-settings-v1';
+const CUSTOM_BG_KEY = 'imbiri-custom-bg-v1';
+const CUSTOM_FONT_KEY = 'imbiri-custom-font-v1';
 const LAST_TRACK_KEY = 'imbiri-last-track-v1';
 const WAVE_FILTERS_KEY = 'imbiri-wave-filters-v1';
 const WAVE_TASTE_KEY = 'imbiri-wave-taste-v1';
@@ -133,12 +137,93 @@ const DEFAULT_SETTINGS: PlayerSettings = {
   coverShape: 'rounded',
   cardBorders: 'thin',
   animationsEnabled: true,
+  wallpaper: 'none',
+  bgDim: 30,
   customPresets: [],
   eqPreset: 'flat',
   autoFetchLyrics: true,
   karaokeAutoScroll: true,
   disableAiGeneration: false,
 };
+
+function loadCustomBg(): string | null {
+  try {
+    return localStorage.getItem(CUSTOM_BG_KEY);
+  } catch {
+    return null;
+  }
+}
+
+interface StoredCustomFont {
+  name: string;
+  dataUrl: string;
+}
+
+function loadCustomFont(): StoredCustomFont | null {
+  try {
+    const raw = localStorage.getItem(CUSTOM_FONT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StoredCustomFont>;
+    if (typeof parsed.name === 'string' && typeof parsed.dataUrl === 'string' && parsed.dataUrl) {
+      return {name: parsed.name, dataUrl: parsed.dataUrl};
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+async function registerCustomFont(dataUrl: string): Promise<void> {
+  if (typeof FontFace === 'undefined' || !document.fonts) return;
+  const font = new FontFace('ImbiriCustomFont', `url(${dataUrl})`);
+  await font.load();
+  for (const existing of Array.from(document.fonts)) {
+    if (existing.family.replace(/['"]/g, '') === 'ImbiriCustomFont') {
+      document.fonts.delete(existing);
+    }
+  }
+  document.fonts.add(font);
+}
+
+function readFontFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error('Не удалось прочитать файл шрифта'));
+      }
+    };
+    reader.onerror = () => reject(new Error('Не удалось прочитать файл шрифта'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function compressWallpaperFile(file: File): Promise<string> {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Не удалось загрузить изображение'));
+      el.src = objectUrl;
+    });
+    const maxDim = 1600;
+    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+    const w = Math.max(1, Math.round(img.width * scale));
+    const h = Math.max(1, Math.round(img.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas недоступен');
+    ctx.drawImage(img, 0, 0, w, h);
+    return canvas.toDataURL('image/jpeg', 0.82);
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
 
 function loadSettings(): PlayerSettings {
   try {
@@ -172,6 +257,8 @@ function makeId(prefix: string): string {
 
 export default function App() {
   const [settings, setSettings] = useState<PlayerSettings>(loadSettings);
+  const [customBgDataUrl, setCustomBgDataUrl] = useState<string | null>(loadCustomBg);
+  const [customFont, setCustomFont] = useState<StoredCustomFont | null>(loadCustomFont);
   const [loading, setLoading] = useState(true);
   const [importing, setImporting] = useState(false);
   const [dragActive, setDragActive] = useState(false);
@@ -285,17 +372,42 @@ export default function App() {
     return () => window.removeEventListener('resize', applyScale);
   }, [settings.uiScale]);
 
-  // Apply live matte theme, accent, custom HEX colors, density, cover shape, borders, font, and animations
+  // Apply live theme, accent, custom HEX colors, density, cover shape, borders, font, weight, liquid glass, animations, and wallpaper
+  const activeWallpaper: WallpaperId =
+    settings.wallpaper === 'custom' && !customBgDataUrl
+      ? 'none'
+      : settings.wallpaper ?? (settings.theme === 'ios-glass' ? 'ios-wave' : 'none');
+
+  const activeLiquidGlass =
+    typeof settings.liquidGlass === 'boolean'
+      ? settings.liquidGlass
+      : settings.theme === 'ios-glass';
+
+  const activeUiFont =
+    settings.uiFont === 'custom' && !customFont ? 'manrope' : settings.uiFont;
+
+  useEffect(() => {
+    if (!customFont?.dataUrl) return;
+    registerCustomFont(customFont.dataUrl).catch(() => {
+      // ignore invalid stored font
+    });
+  }, [customFont?.dataUrl]);
+
   useEffect(() => {
     applyThemeToDocument(settings.theme, settings.accent, {
       customBgHex: settings.customBgHex,
       customAccentHex: settings.customAccentHex,
       borderRadius: settings.borderRadius,
-      uiFont: settings.uiFont,
+      uiFont: activeUiFont,
+      fontWeight: settings.fontWeight,
+      fontScale: settings.fontScale,
+      liquidGlass: activeLiquidGlass,
       listDensity: settings.listDensity ?? 'normal',
       coverShape: settings.coverShape ?? 'rounded',
       cardBorders: settings.cardBorders ?? 'thin',
       animationsEnabled: settings.animationsEnabled !== false,
+      wallpaper: activeWallpaper,
+      bgDim: settings.bgDim,
     });
   }, [
     settings.theme,
@@ -303,11 +415,16 @@ export default function App() {
     settings.customBgHex,
     settings.customAccentHex,
     settings.borderRadius,
-    settings.uiFont,
+    activeUiFont,
+    settings.fontWeight,
+    settings.fontScale,
+    activeLiquidGlass,
     settings.listDensity,
     settings.coverShape,
     settings.cardBorders,
     settings.animationsEnabled,
+    activeWallpaper,
+    settings.bgDim,
   ]);
 
   // Live 3-band Web Audio EQ preset updates
@@ -1951,6 +2068,7 @@ export default function App() {
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
+      <AppWallpaper wallpaper={activeWallpaper} customImageUrl={customBgDataUrl} />
       {/* CORS-safe audio engine (local blobs + Audius) wired to Web Audio analyser */}
       <audio
         ref={audioRef}
@@ -2072,7 +2190,7 @@ export default function App() {
       />
 
       {/* Top Windows-style title bar */}
-      <header className="h-12 shrink-0 bg-[#07101b] border-b border-white/[0.06] px-3 sm:px-4 flex items-center justify-between gap-3 sm:gap-6 select-none">
+      <header className="imbiri-topbar relative z-10 h-12 shrink-0 bg-[#07101b] border-b border-white/[0.06] px-3 sm:px-4 flex items-center justify-between gap-3 sm:gap-6 select-none">
         {/* Left: menu button + brand wordmark */}
         <div className="flex items-center gap-2.5 shrink-0 min-w-0">
           <button
@@ -2163,7 +2281,7 @@ export default function App() {
       </header>
 
       {/* Main workspace row */}
-      <div className="flex-1 flex min-h-0 overflow-hidden relative z-10">
+      <div className="imbiri-workspace flex-1 flex min-h-0 overflow-hidden relative z-10">
         <Sidebar
           activeView={activeView}
           onSelectView={(v) => {
@@ -2186,8 +2304,8 @@ export default function App() {
           onCloseMobile={() => setMobileMenuOpen(false)}
         />
 
-        {/* Scrollable matte canvas */}
-        <main className="flex-1 min-w-0 bg-[#151d23] overflow-y-auto">
+        {/* Scrollable canvas */}
+        <main className="imbiri-main flex-1 min-w-0 bg-[#151d23] overflow-y-auto">
           <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-7">
             {loading ? (
               <div className="space-y-4 py-8">
@@ -2885,6 +3003,9 @@ export default function App() {
               listDensity: preset.listDensity,
               coverShape: preset.coverShape,
               cardBorders: preset.cardBorders,
+              liquidGlass: Boolean(preset.isGlass),
+              wallpaper: preset.wallpaper ?? 'none',
+              bgDim: preset.isGlass ? 8 : 30,
             }));
             showToast(`Применён стиль «${preset.label}»`);
           }}
@@ -2903,7 +3024,12 @@ export default function App() {
               coverShape: settings.coverShape ?? 'rounded',
               cardBorders: settings.cardBorders ?? 'thin',
               uiFont: settings.uiFont ?? 'manrope',
+              fontWeight: settings.fontWeight,
+              fontScale: settings.fontScale,
+              liquidGlass: activeLiquidGlass,
               animationsEnabled: settings.animationsEnabled !== false,
+              wallpaper: activeWallpaper,
+              bgDim: settings.bgDim ?? 30,
             };
             setSettings((prev) => ({
               ...prev,
@@ -2931,7 +3057,12 @@ export default function App() {
               coverShape: preset.coverShape,
               cardBorders: preset.cardBorders,
               uiFont: preset.uiFont,
+              fontWeight: preset.fontWeight,
+              fontScale: preset.fontScale,
+              liquidGlass: Boolean(preset.liquidGlass ?? preset.theme === 'ios-glass'),
               animationsEnabled: preset.animationsEnabled,
+              wallpaper: preset.wallpaper ?? 'none',
+              bgDim: preset.bgDim ?? 30,
             }));
             showToast(`Применён пресет «${preset.name}»`);
           }}
@@ -2967,12 +3098,90 @@ export default function App() {
           onChangeCardBorders={(cardBorders) =>
             setSettings((prev) => ({...prev, cardBorders}))
           }
-          uiFont={settings.uiFont ?? 'manrope'}
+          uiFont={activeUiFont ?? 'manrope'}
           onChangeUiFont={(uiFont) => setSettings((prev) => ({...prev, uiFont}))}
+          customFontName={customFont?.name ?? null}
+          onUploadFont={async (file) => {
+            if (!/\.(ttf|otf|woff2?)$/i.test(file.name)) {
+              showToast('Поддерживаются файлы .ttf, .otf, .woff и .woff2');
+              return;
+            }
+            if (file.size > 2.5 * 1024 * 1024) {
+              showToast('Файл шрифта слишком большой (максимум 2.5 МБ)');
+              return;
+            }
+            try {
+              const dataUrl = await readFontFileAsDataUrl(file);
+              await registerCustomFont(dataUrl);
+              const cleanName = file.name.replace(/\.(ttf|otf|woff2?)$/i, '');
+              const entry: StoredCustomFont = {name: cleanName, dataUrl};
+              localStorage.setItem(CUSTOM_FONT_KEY, JSON.stringify(entry));
+              setCustomFont(entry);
+              setSettings((prev) => ({...prev, uiFont: 'custom'}));
+              showToast(`Шрифт «${cleanName}» подключён`);
+            } catch {
+              showToast('Не удалось загрузить или сохранить файл шрифта');
+            }
+          }}
+          onClearFont={() => {
+            try {
+              localStorage.removeItem(CUSTOM_FONT_KEY);
+            } catch {
+              // ignore storage errors
+            }
+            if (document.fonts) {
+              for (const existing of Array.from(document.fonts)) {
+                if (existing.family.replace(/['"]/g, '') === 'ImbiriCustomFont') {
+                  document.fonts.delete(existing);
+                }
+              }
+            }
+            setCustomFont(null);
+            setSettings((prev) => ({
+              ...prev,
+              uiFont: prev.uiFont === 'custom' ? 'manrope' : prev.uiFont,
+            }));
+            showToast('Пользовательский шрифт удалён');
+          }}
+          fontWeight={settings.fontWeight}
+          onChangeFontWeight={(fontWeight) => setSettings((prev) => ({...prev, fontWeight}))}
+          fontScale={settings.fontScale ?? 1}
+          onChangeFontScale={(fontScale) => setSettings((prev) => ({...prev, fontScale}))}
+          liquidGlass={activeLiquidGlass}
+          onChangeLiquidGlass={(liquidGlass) => setSettings((prev) => ({...prev, liquidGlass}))}
           animationsEnabled={settings.animationsEnabled !== false}
           onChangeAnimationsEnabled={(animationsEnabled) =>
             setSettings((prev) => ({...prev, animationsEnabled}))
           }
+          wallpaper={activeWallpaper}
+          onChangeWallpaper={(wallpaper) => setSettings((prev) => ({...prev, wallpaper}))}
+          bgDim={settings.bgDim ?? 30}
+          onChangeBgDim={(bgDim) => setSettings((prev) => ({...prev, bgDim}))}
+          customBgDataUrl={customBgDataUrl}
+          onUploadWallpaper={async (file) => {
+            try {
+              const dataUrl = await compressWallpaperFile(file);
+              localStorage.setItem(CUSTOM_BG_KEY, dataUrl);
+              setCustomBgDataUrl(dataUrl);
+              setSettings((prev) => ({...prev, wallpaper: 'custom'}));
+              showToast('Фон приложения обновлён');
+            } catch {
+              showToast('Не удалось сохранить изображение фона (попробуйте файл поменьше)');
+            }
+          }}
+          onClearWallpaper={() => {
+            try {
+              localStorage.removeItem(CUSTOM_BG_KEY);
+            } catch {
+              // ignore storage errors
+            }
+            setCustomBgDataUrl(null);
+            setSettings((prev) => ({
+              ...prev,
+              wallpaper: prev.theme === 'ios-glass' ? 'ios-wave' : 'none',
+            }));
+            showToast('Пользовательский фон удалён');
+          }}
           onResetAppearance={() => {
             setSettings((prev) => ({
               ...prev,
@@ -2986,7 +3195,12 @@ export default function App() {
               coverShape: 'rounded',
               cardBorders: 'thin',
               uiFont: 'manrope',
+              fontWeight: undefined,
+              fontScale: 1,
+              liquidGlass: false,
               animationsEnabled: true,
+              wallpaper: 'none',
+              bgDim: 30,
               uiScale: 'auto',
             }));
             showToast('Оформление сброшено к стандарту Imbiri');

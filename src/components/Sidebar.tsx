@@ -74,7 +74,7 @@ export function Sidebar({
   };
 
   const sidebarContent = (
-    <aside className="flex flex-col h-full w-60 bg-[#041118] border-r border-white/[0.06] select-none">
+    <aside className="imbiri-sidebar flex flex-col h-full w-60 bg-[#041118] border-r border-white/[0.06] select-none">
       {/* Mobile close button with GooseLogo */}
       <div className="flex items-center justify-between px-3 pt-2.5 pb-1 lg:hidden">
         <div className="flex items-center gap-2 min-w-0">
@@ -264,7 +264,7 @@ export function Sidebar({
   return (
     <>
       {/* Desktop sidebar */}
-      <div className="hidden lg:block h-full shrink-0">{sidebarContent}</div>
+      <div className="imbiri-sidebar-desktop hidden lg:block h-full shrink-0">{sidebarContent}</div>
 
       {/* Mobile / compact window slide-over drawer */}
       {mobileOpen && (

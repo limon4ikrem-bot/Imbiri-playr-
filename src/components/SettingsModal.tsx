@@ -2,21 +2,25 @@ import {
   BookmarkPlus,
   Check,
   HardDrive,
+  ImagePlus,
   Palette,
   Pause,
   Play,
   RotateCcw,
   SlidersHorizontal,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
-import {useEffect, useState} from 'react';
+import {type CSSProperties, useEffect, useRef, useState} from 'react';
 import {formatBytes, formatPlaylistCount, formatTime, formatTrackCount} from '../lib/format';
 import {
   ACCENT_PRESETS,
   EQ_PRESETS,
+  FONT_PRESETS,
   STYLE_PRESETS,
   THEME_PRESETS,
+  WALLPAPER_PRESETS,
   getAccentPreset,
   getStylePreset,
   getThemePreset,
@@ -34,6 +38,7 @@ import type {
   ThemeId,
   UiFontOption,
   UiScaleOption,
+  WallpaperId,
 } from '../types';
 import {GooseLogo} from './GooseLogo';
 
@@ -64,8 +69,24 @@ interface SettingsModalProps {
   onChangeCardBorders: (val: CardBorderOption) => void;
   uiFont: UiFontOption;
   onChangeUiFont: (val: UiFontOption) => void;
+  customFontName: string | null;
+  onUploadFont: (file: File) => void;
+  onClearFont: () => void;
+  fontWeight?: number;
+  onChangeFontWeight: (val: number | undefined) => void;
+  fontScale: number;
+  onChangeFontScale: (val: number) => void;
+  liquidGlass: boolean;
+  onChangeLiquidGlass: (val: boolean) => void;
   animationsEnabled: boolean;
   onChangeAnimationsEnabled: (val: boolean) => void;
+  wallpaper: WallpaperId;
+  onChangeWallpaper: (val: WallpaperId) => void;
+  bgDim: number;
+  onChangeBgDim: (val: number) => void;
+  customBgDataUrl: string | null;
+  onUploadWallpaper: (file: File) => void;
+  onClearWallpaper: () => void;
   onResetAppearance: () => void;
   eqPreset: EqPreset;
   onChangeEqPreset: (preset: EqPreset) => void;
@@ -114,12 +135,6 @@ const BORDER_OPTIONS: {value: CardBorderOption; label: string}[] = [
   {value: 'none', label: 'Нет'},
   {value: 'thin', label: 'Тонкие'},
   {value: 'strong', label: 'Выраженные'},
-];
-
-const FONT_OPTIONS: {value: UiFontOption; label: string}[] = [
-  {value: 'manrope', label: 'Manrope'},
-  {value: 'system', label: 'Системный'},
-  {value: 'mono', label: 'Моно'},
 ];
 
 const SLEEP_OPTIONS: {minutes: number | null; label: string}[] = [
@@ -221,8 +236,24 @@ export function SettingsModal({
   onChangeCardBorders,
   uiFont,
   onChangeUiFont,
+  customFontName,
+  onUploadFont,
+  onClearFont,
+  fontWeight,
+  onChangeFontWeight,
+  fontScale,
+  onChangeFontScale,
+  liquidGlass,
+  onChangeLiquidGlass,
   animationsEnabled,
   onChangeAnimationsEnabled,
+  wallpaper,
+  onChangeWallpaper,
+  bgDim,
+  onChangeBgDim,
+  customBgDataUrl,
+  onUploadWallpaper,
+  onClearWallpaper,
   onResetAppearance,
   eqPreset,
   onChangeEqPreset,
@@ -245,6 +276,8 @@ export function SettingsModal({
   const [presetName, setPresetName] = useState('');
   const [bgInput, setBgInput] = useState(customBgHex ?? '');
   const [accentInput, setAccentInput] = useState(customAccentHex ?? '');
+  const wallpaperInputRef = useRef<HTMLInputElement>(null);
+  const fontInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setBgInput(customBgHex ?? '');
@@ -496,7 +529,22 @@ export function SettingsModal({
                 )}
               </section>
 
-              {/* Built-in Style Presets (18 matte themes) */}
+              {/* Universal Liquid Glass Toggle for ANY theme */}
+              <section className="flex items-center justify-between gap-4 pt-4 border-t border-white/[0.06]">
+                <div>
+                  <p className="text-[13px] font-semibold text-[#edf1f5]">Жидкое стекло</p>
+                  <p className="text-[11px] text-[#6d7885]">
+                    Парящие панели и полупрозрачные кнопки поверх фона — работает с любой темой.
+                  </p>
+                </div>
+                <ToggleSwitch
+                  checked={liquidGlass}
+                  onChange={onChangeLiquidGlass}
+                  label="Жидкое стекло"
+                />
+              </section>
+
+              {/* Built-in Style Presets */}
               <section className="space-y-3 pt-4 border-t border-white/[0.06]">
                 <div className="flex items-baseline justify-between gap-2">
                   <h3 className="text-[13px] font-semibold text-[#edf1f5]">Готовые темы</h3>
@@ -519,6 +567,15 @@ export function SettingsModal({
                             ? 'border-[#1c85e2] bg-[#1d2530]'
                             : 'border-white/[0.08] bg-[#1a222c] hover:bg-[#20262d]'
                         }`}
+                        style={
+                          preset.isGlass
+                            ? {
+                                background:
+                                  'linear-gradient(135deg, rgba(56,152,255,0.28) 0%, rgba(124,217,252,0.16) 55%, rgba(99,102,241,0.28) 100%)',
+                                borderColor: active ? '#7cd9fc' : 'rgba(255,255,255,0.32)',
+                              }
+                            : undefined
+                        }
                       >
                         <div className="flex items-center justify-between gap-2">
                           <GooseLogo
@@ -715,6 +772,331 @@ export function SettingsModal({
                 </div>
               </section>
 
+              {/* App Background / Wallpaper */}
+              <section className="space-y-3 pt-4 border-t border-white/[0.06]">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-[13px] font-semibold text-[#edf1f5]">Фон приложения</h3>
+                    <p className="text-[11px] text-[#6d7885]">
+                      Выберите встроенный фон или загрузите свою картинку.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <input
+                      ref={wallpaperInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) onUploadWallpaper(file);
+                        e.target.value = '';
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => wallpaperInputRef.current?.click()}
+                      className="h-8 px-2.5 inline-flex items-center gap-1.5 rounded-md bg-[#1a222c] hover:bg-[#20262d] border border-white/[0.1] text-[11px] font-medium text-[#edf1f5] cursor-pointer whitespace-nowrap"
+                    >
+                      <ImagePlus className="w-3.5 h-3.5 text-[#7cd9fc]" />
+                      <span>Своё фото</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {WALLPAPER_PRESETS.map((wp) => {
+                    const active = wallpaper === wp.id;
+                    return (
+                      <button
+                        key={wp.id}
+                        type="button"
+                        onClick={() => onChangeWallpaper(wp.id)}
+                        className={`relative h-14 rounded-lg overflow-hidden border text-left p-2 flex items-end transition-colors cursor-pointer ${
+                          active
+                            ? 'border-[#1c85e2] ring-1 ring-[#1c85e2]'
+                            : 'border-white/[0.1] hover:border-white/[0.28]'
+                        }`}
+                        style={{background: wp.background}}
+                      >
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
+                        <span className="relative z-10 text-[11px] font-semibold text-white drop-shadow truncate">
+                          {wp.label}
+                        </span>
+                        {active && (
+                          <span className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-[#1c85e2] text-white flex items-center justify-center">
+                            <Check className="w-2.5 h-2.5 stroke-[3]" />
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+
+                  {customBgDataUrl && (
+                    <div
+                      className={`relative h-14 rounded-lg overflow-hidden border ${
+                        wallpaper === 'custom'
+                          ? 'border-[#1c85e2] ring-1 ring-[#1c85e2]'
+                          : 'border-white/[0.1]'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onChangeWallpaper('custom')}
+                        className="absolute inset-0 w-full h-full cursor-pointer text-left p-2 flex items-end"
+                      >
+                        <img
+                          src={customBgDataUrl}
+                          alt="Свой фон"
+                          className="absolute inset-0 w-full h-full object-cover"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
+                        <span className="relative z-10 text-[11px] font-semibold text-white drop-shadow">
+                          Своё фото
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={onClearWallpaper}
+                        aria-label="Удалить свой фон"
+                        title="Удалить свой фон"
+                        className="absolute top-1.5 right-1.5 z-20 w-5 h-5 rounded-full bg-black/65 hover:bg-[#b33b46] text-white flex items-center justify-center cursor-pointer"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {wallpaper !== 'none' && (
+                  <div className="space-y-1.5 pt-1">
+                    <div className="flex items-center justify-between text-[12px]">
+                      <span className="text-[#a6b2be]">Затемнение фона</span>
+                      <span className="font-mono tabular-nums text-[#7cd9fc]">{bgDim}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={80}
+                      step={2}
+                      value={bgDim}
+                      onChange={(e) => onChangeBgDim(Number(e.target.value))}
+                      aria-label="Затемнение фона"
+                      className="w-full accent-[#1c85e2] cursor-pointer"
+                    />
+                  </div>
+                )}
+              </section>
+
+              {/* Font Picker Grid (each card previews its own font) */}
+              <section className="space-y-2.5 pt-4 border-t border-white/[0.06]">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-baseline gap-2">
+                    <h3 className="text-[13px] font-semibold text-[#edf1f5]">Шрифт интерфейса</h3>
+                    <span className="font-mono tabular-nums text-[11px] text-[#6d7885]">
+                      {FONT_PRESETS.length + (customFontName ? 1 : 0)} шрифтов
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      ref={fontInputRef}
+                      type="file"
+                      accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (file) onUploadFont(file);
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => fontInputRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-white/[0.12] bg-[#1a222c] hover:bg-[#20262d] text-[11px] font-medium text-[#edf1f5] transition-colors cursor-pointer"
+                    >
+                      <Upload className="w-3.5 h-3.5 text-[#7cd9fc]" />
+                      Свой шрифт
+                    </button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {FONT_PRESETS.map((fp) => {
+                    const active = uiFont === fp.id;
+                    return (
+                      <button
+                        key={fp.id}
+                        type="button"
+                        onClick={() => onChangeUiFont(fp.id)}
+                        className={`p-2.5 rounded-lg border text-left transition-colors cursor-pointer space-y-1 min-w-0 ${
+                          active
+                            ? 'border-[#1c85e2] bg-[#1d2530]'
+                            : 'border-white/[0.08] bg-[#1a222c] hover:bg-[#20262d]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[11px] font-medium text-[#a6b2be] truncate">
+                            {fp.label}
+                          </span>
+                          {active && (
+                            <Check className="w-3.5 h-3.5 text-[#7cd9fc] shrink-0" />
+                          )}
+                        </div>
+                        <p
+                          className={`imbiri-font-sample text-[#edf1f5] truncate ${
+                            fp.id === 'stalinist'
+                              ? 'text-[9px]'
+                              : fp.id === 'pixel'
+                                ? 'text-[9px]'
+                                : 'text-[12px]'
+                          }`}
+                          style={
+                            {
+                              '--sample-font': fp.family,
+                            } as CSSProperties
+                          }
+                        >
+                          {fp.sample}
+                        </p>
+                      </button>
+                    );
+                  })}
+
+                  {customFontName && (
+                    <div
+                      className={`relative p-2.5 rounded-lg border text-left transition-colors min-w-0 ${
+                        uiFont === 'custom'
+                          ? 'border-[#1c85e2] bg-[#1d2530]'
+                          : 'border-white/[0.08] bg-[#1a222c] hover:bg-[#20262d]'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onChangeUiFont('custom')}
+                        className="w-full text-left space-y-1 cursor-pointer min-w-0 pr-5"
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[11px] font-medium text-[#a6b2be] truncate">
+                            {customFontName}
+                          </span>
+                          {uiFont === 'custom' && (
+                            <Check className="w-3.5 h-3.5 text-[#7cd9fc] shrink-0" />
+                          )}
+                        </div>
+                        <p
+                          className="imbiri-font-sample text-[12px] text-[#edf1f5] truncate"
+                          style={
+                            {
+                              '--sample-font': '"ImbiriCustomFont", "Manrope", sans-serif',
+                            } as CSSProperties
+                          }
+                        >
+                          КИБЕРПАНК 123
+                        </p>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={onClearFont}
+                        aria-label="Удалить свой шрифт"
+                        title="Удалить свой шрифт"
+                        className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-black/55 hover:bg-[#b33b46] text-white flex items-center justify-center cursor-pointer"
+                      >
+                        <X className="w-2.5 h-2.5" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Font Weight Slider */}
+                <div className="space-y-2 pt-3">
+                  <div className="flex items-center justify-between gap-2 text-[12px]">
+                    <span className="text-[#edf1f5] font-medium">Толщина шрифта</span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono tabular-nums text-[#7cd9fc]">
+                        {fontWeight === undefined
+                          ? 'Авто'
+                          : `${fontWeight} · ${
+                              fontWeight <= 300
+                                ? 'Тонкий'
+                                : fontWeight <= 400
+                                  ? 'Обычный'
+                                  : fontWeight <= 500
+                                    ? 'Средний'
+                                    : fontWeight <= 600
+                                      ? 'Полужирный'
+                                      : fontWeight <= 700
+                                        ? 'Жирный'
+                                        : 'Сверхжирный'
+                            }`}
+                      </span>
+                      {fontWeight !== undefined && (
+                        <button
+                          type="button"
+                          onClick={() => onChangeFontWeight(undefined)}
+                          className="text-[11px] text-[#a6b2be] hover:text-[#edf1f5] cursor-pointer"
+                        >
+                          Сброс
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <input
+                    type="range"
+                    min={300}
+                    max={800}
+                    step={100}
+                    value={fontWeight ?? 500}
+                    onChange={(e) => onChangeFontWeight(Number(e.target.value))}
+                    aria-label="Толщина шрифта"
+                    className="w-full accent-[#1c85e2] cursor-pointer"
+                  />
+                  <div className="flex justify-between text-[10px] font-mono text-[#6d7885]">
+                    <span>300</span>
+                    <span>400</span>
+                    <span>500</span>
+                    <span>600</span>
+                    <span>700</span>
+                    <span>800</span>
+                  </div>
+                </div>
+
+                {/* Font Size Slider */}
+                <div className="space-y-2 pt-3 border-t border-white/[0.05]">
+                  <div className="flex items-center justify-between gap-2 text-[12px]">
+                    <span className="text-[#edf1f5] font-medium">Размер шрифта</span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono tabular-nums text-[#7cd9fc]">
+                        {Math.round(fontScale * 100)}%
+                      </span>
+                      {Math.abs(fontScale - 1) > 0.001 && (
+                        <button
+                          type="button"
+                          onClick={() => onChangeFontScale(1)}
+                          className="text-[11px] text-[#a6b2be] hover:text-[#edf1f5] cursor-pointer"
+                        >
+                          Сброс
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.75}
+                    max={1.4}
+                    step={0.05}
+                    value={fontScale}
+                    onChange={(e) => onChangeFontScale(Number(e.target.value))}
+                    aria-label="Размер шрифта"
+                    className="w-full accent-[#1c85e2] cursor-pointer"
+                  />
+                  <div className="flex justify-between text-[10px] font-mono text-[#6d7885]">
+                    <span>75%</span>
+                    <span>100%</span>
+                    <span>120%</span>
+                    <span>140%</span>
+                  </div>
+                </div>
+              </section>
+
               {/* Density, Cover Shape, Card Borders */}
               <section className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-white/[0.06]">
                 <div className="space-y-1.5">
@@ -749,12 +1131,8 @@ export function SettingsModal({
                     onChange={onChangeBorderRadius}
                   />
                 </div>
-                <div className="space-y-1.5">
-                  <p className="text-[12px] font-semibold text-[#edf1f5]">Шрифт интерфейса</p>
-                  <Segmented value={uiFont} options={FONT_OPTIONS} onChange={onChangeUiFont} />
-                </div>
-                <div className="space-y-1.5">
-                  <p className="text-[12px] font-semibold text-[#edf1f5]">Масштаб</p>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <p className="text-[12px] font-semibold text-[#edf1f5]">Масштаб интерфейса</p>
                   <Segmented value={uiScale} options={SCALE_OPTIONS} onChange={onChangeUiScale} />
                 </div>
               </section>

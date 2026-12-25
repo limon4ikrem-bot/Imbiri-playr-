@@ -78,7 +78,7 @@ export function PlayerBar({
   const progressPercent = safeDuration > 0 ? Math.min(100, (displayTime / safeDuration) * 100) : 0;
 
   return (
-    <footer className="shrink-0 bg-[#07101b] border-t border-white/[0.06] px-3 sm:px-5 py-2.5 select-none">
+    <footer className="imbiri-playerbar shrink-0 bg-[#07101b] border-t border-white/[0.06] px-3 sm:px-5 py-2.5 select-none">
       {/* Compact seek strip on mobile */}
       <div className="md:hidden mb-2 flex items-center gap-2">
         <span className="font-mono tabular-nums text-[11px] text-[#6d7885] w-9">

@@ -9,6 +9,7 @@ import type {
   StylePresetId,
   ThemeId,
   UiFontOption,
+  WallpaperId,
 } from '../types';
 
 export interface ThemePreset {
@@ -47,11 +48,75 @@ export interface StylePreset {
   listDensity: ListDensityOption;
   coverShape: CoverShapeOption;
   cardBorders: CardBorderOption;
+  wallpaper?: WallpaperId;
+  isGlass?: boolean;
   previewBg: string;
   previewCard: string;
   previewAccent: string;
   previewSecondary: string;
 }
+
+export interface FontPreset {
+  id: UiFontOption;
+  label: string;
+  sample: string;
+  family: string;
+}
+
+export interface WallpaperPreset {
+  id: Exclude<WallpaperId, 'custom'>;
+  label: string;
+  background: string;
+}
+
+export const FONT_PRESETS: FontPreset[] = [
+  {id: 'manrope', label: 'Manrope', sample: 'Привет 123', family: '"Manrope", "Segoe UI", system-ui, sans-serif'},
+  {id: 'stalinist', label: 'Stalinist One', sample: 'КИБЕРПАНК 12', family: '"Stalinist One", "Manrope", sans-serif'},
+  {id: 'russo', label: 'Russo One', sample: 'МУЗЫКА 2025', family: '"Russo One", "Manrope", sans-serif'},
+  {id: 'unbounded', label: 'Unbounded', sample: 'Звук и стиль', family: '"Unbounded", "Manrope", sans-serif'},
+  {id: 'exo2', label: 'Exo 2', sample: 'Плейлист 123', family: '"Exo 2", "Manrope", sans-serif'},
+  {id: 'rubik', label: 'Rubik', sample: 'Моя волна', family: '"Rubik", "Manrope", sans-serif'},
+  {id: 'comic', label: 'Comic Sans', sample: 'Весёлый звук 123', family: '"Comic Sans MS", "Comic Sans", "Pangolin", cursive, sans-serif'},
+  {
+    id: 'cyberpunk',
+    label: 'Cyberpunk',
+    sample: 'КИБЕРПАНК 2077',
+    family: '"Cyberpunk(RUS BY LYAJKA)", "Cyberpunk RUS", "Cyberpunk", "Tektur", "Russo One", sans-serif',
+  },
+  {id: 'pixel', label: 'Press Start 2P', sample: 'PLAY 8-BIT', family: '"Press Start 2P", monospace'},
+  {id: 'mono', label: 'JetBrains Mono', sample: '03:42 // MP3', family: '"JetBrains Mono", ui-monospace, monospace'},
+  {id: 'system', label: 'Системный', sample: 'Стандарт ОС', family: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif'},
+];
+
+export const WALLPAPER_PRESETS: WallpaperPreset[] = [
+  {id: 'none', label: 'Без фона', background: 'linear-gradient(135deg, #10161e 0%, #1d2633 100%)'},
+  {
+    id: 'ios-wave',
+    label: 'Волна iOS',
+    background:
+      'radial-gradient(circle at 22% 88%, #38bdf8 0%, #2563eb 42%, transparent 72%), radial-gradient(circle at 78% 18%, #6366f1 0%, #3b59c8 45%, #1d4ed8 100%)',
+  },
+  {
+    id: 'aurora',
+    label: 'Северное сияние',
+    background: 'linear-gradient(135deg, #0b1026 0%, #2d1b69 40%, #0f766e 78%, #10b981 100%)',
+  },
+  {
+    id: 'sunset',
+    label: 'Закат',
+    background: 'linear-gradient(135deg, #1f1024 0%, #7c2d4d 38%, #c2410c 72%, #f59e0b 100%)',
+  },
+  {
+    id: 'emerald',
+    label: 'Изумруд',
+    background: 'linear-gradient(135deg, #051614 0%, #0d3b3e 45%, #146356 80%, #34d399 100%)',
+  },
+  {
+    id: 'carbon',
+    label: 'Карбон',
+    background: 'repeating-linear-gradient(135deg, #11151d 0px, #11151d 8px, #181e29 8px, #181e29 16px)',
+  },
+];
 
 export const STYLE_PRESETS: StylePreset[] = [
   {
@@ -68,6 +133,23 @@ export const STYLE_PRESETS: StylePreset[] = [
     previewCard: '#151d23',
     previewAccent: '#1c85e2',
     previewSecondary: '#7cd9fc',
+  },
+  {
+    id: 'ios-glass',
+    label: 'Стекло iOS',
+    subtitle: 'Жидкое стекло и волна',
+    theme: 'ios-glass',
+    accent: 'ice',
+    borderRadius: 'pill',
+    listDensity: 'normal',
+    coverShape: 'rounded',
+    cardBorders: 'thin',
+    wallpaper: 'ios-wave',
+    isGlass: true,
+    previewBg: '#2b57b8',
+    previewCard: 'rgba(255,255,255,0.22)',
+    previewAccent: '#2ea8ff',
+    previewSecondary: '#7ee0ff',
   },
   {
     id: 'ios-matte',
@@ -340,6 +422,20 @@ export const THEME_PRESETS: ThemePreset[] = [
     cardHover: '#262d36',
     track: '#2e333a',
     beak: '#ff9624',
+  },
+  {
+    id: 'ios-glass',
+    label: 'Стекло iOS',
+    sidebar: '#1d3f8a',
+    dock: '#204596',
+    bar: '#2852ad',
+    canvas: '#1b3d85',
+    surface: '#2b58b8',
+    active: '#396cd4',
+    card: '#2c5ab8',
+    cardHover: '#3b6cd1',
+    track: '#4e7fe0',
+    beak: '#ffa233',
   },
   {
     id: 'ios-matte',
@@ -717,10 +813,15 @@ export function applyThemeToDocument(
     | 'customAccentHex'
     | 'borderRadius'
     | 'uiFont'
+    | 'fontWeight'
+    | 'fontScale'
+    | 'liquidGlass'
     | 'listDensity'
     | 'coverShape'
     | 'cardBorders'
     | 'animationsEnabled'
+    | 'wallpaper'
+    | 'bgDim'
   >,
 ): void {
   const root = document.documentElement;
@@ -791,16 +892,58 @@ export function applyThemeToDocument(
   const coverShape: CoverShapeOption = options?.coverShape ?? 'rounded';
   const cardBorders: CardBorderOption = options?.cardBorders ?? 'thin';
   const animationsEnabled = options?.animationsEnabled !== false;
+  const liquidGlass =
+    typeof options?.liquidGlass === 'boolean' ? options.liquidGlass : baseTheme.id === 'ios-glass';
+  const wallpaper: WallpaperId =
+    options?.wallpaper ?? (baseTheme.id === 'ios-glass' ? 'ios-wave' : 'none');
+  const rawDim =
+    typeof options?.bgDim === 'number' && Number.isFinite(options.bgDim)
+      ? options.bgDim
+      : baseTheme.id === 'ios-glass'
+        ? 8
+        : 35;
+  const bgDim = Math.max(0, Math.min(80, rawDim));
 
-  root.dataset.theme = hasCustomBg ? 'custom' : baseTheme.id;
+  const validFontWeight =
+    typeof options?.fontWeight === 'number' && Number.isFinite(options.fontWeight)
+      ? Math.max(300, Math.min(800, Math.round(options.fontWeight / 100) * 100))
+      : null;
+
+  const validFontScale =
+    typeof options?.fontScale === 'number' && Number.isFinite(options.fontScale)
+      ? Math.max(0.75, Math.min(1.4, Math.round(options.fontScale * 20) / 20))
+      : 1;
+
+  root.dataset.theme = hasCustomBg ? (baseTheme.id === 'ios-glass' ? 'ios-glass' : 'custom') : baseTheme.id;
   root.dataset.accent = hasCustomAccent ? 'custom' : baseAccent.id;
-  root.dataset.scheme = isLight ? 'light' : 'dark';
+  root.dataset.scheme = isLight && baseTheme.id !== 'ios-glass' ? 'light' : 'dark';
+  root.dataset.glass = liquidGlass ? 'on' : 'off';
   root.dataset.radius = borderRadius;
   root.dataset.font = uiFont;
+  if (validFontWeight !== null) {
+    root.dataset.fontWeight = String(validFontWeight);
+    root.style.setProperty('--imbiri-font-weight', String(validFontWeight));
+    root.style.setProperty(
+      '--imbiri-font-weight-strong',
+      String(Math.min(800, validFontWeight + 100)),
+    );
+  } else {
+    delete root.dataset.fontWeight;
+    root.style.removeProperty('--imbiri-font-weight');
+    root.style.removeProperty('--imbiri-font-weight-strong');
+  }
+  root.style.setProperty('--imbiri-font-scale', String(validFontScale));
+  if (Math.abs(validFontScale - 1) > 0.001) {
+    root.dataset.fontScale = 'custom';
+  } else {
+    delete root.dataset.fontScale;
+  }
   root.dataset.density = listDensity;
   root.dataset.covers = coverShape;
   root.dataset.borders = cardBorders;
   root.dataset.animations = animationsEnabled ? 'on' : 'off';
+  root.dataset.wallpaper = wallpaper;
+  root.style.setProperty('--imbiri-bg-dim', `${(bgDim / 100).toFixed(2)}`);
 
   root.style.setProperty('--imbiri-sidebar', sidebar);
   root.style.setProperty('--imbiri-dock', dock);

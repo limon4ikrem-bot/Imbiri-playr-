@@ -49,6 +49,7 @@
   --imbiri-ink-muted: #6d7885;
   --imbiri-border: rgba(255, 255, 255, 0.08);
   --imbiri-border-strong: rgba(255, 255, 255, 0.2);
+  --imbiri-font: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
 }
 
 @layer base {
@@ -59,7 +60,7 @@
     overflow: hidden;
     background-color: var(--imbiri-sidebar);
     color: var(--imbiri-ink);
-    font-family: var(--font-sans);
+    font-family: var(--imbiri-font);
     letter-spacing: 0.006em;
   }
 
@@ -88,12 +89,264 @@
   }
 }
 
-/* Font family customization */
-:root[data-font="system"] body {
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+/* Font family customization (updates variable on :root and applies across #root and controls) */
+:root[data-font="manrope"] {
+  --imbiri-font: "Manrope", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Manrope", "Segoe UI", system-ui, sans-serif;
 }
-:root[data-font="mono"] body {
-  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+:root[data-font="system"] {
+  --imbiri-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+}
+:root[data-font="mono"] {
+  --imbiri-font: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+:root[data-font="stalinist"] {
+  --imbiri-font: "Stalinist One", "Manrope", sans-serif;
+  --font-sans: "Stalinist One", "Manrope", sans-serif;
+}
+:root[data-font="russo"] {
+  --imbiri-font: "Russo One", "Manrope", sans-serif;
+  --font-sans: "Russo One", "Manrope", sans-serif;
+}
+:root[data-font="unbounded"] {
+  --imbiri-font: "Unbounded", "Manrope", sans-serif;
+  --font-sans: "Unbounded", "Manrope", sans-serif;
+}
+:root[data-font="exo2"] {
+  --imbiri-font: "Exo 2", "Manrope", sans-serif;
+  --font-sans: "Exo 2", "Manrope", sans-serif;
+}
+:root[data-font="rubik"] {
+  --imbiri-font: "Rubik", "Manrope", sans-serif;
+  --font-sans: "Rubik", "Manrope", sans-serif;
+}
+:root[data-font="comic"] {
+  --imbiri-font: "Comic Sans MS", "Comic Sans", "Pangolin", cursive, sans-serif;
+  --font-sans: "Comic Sans MS", "Comic Sans", "Pangolin", cursive, sans-serif;
+}
+:root[data-font="cyberpunk"] {
+  --imbiri-font: "Cyberpunk(RUS BY LYAJKA)", "Cyberpunk RUS", "Cyberpunk", "Tektur", "Russo One", sans-serif;
+  --font-sans: "Cyberpunk(RUS BY LYAJKA)", "Cyberpunk RUS", "Cyberpunk", "Tektur", "Russo One", sans-serif;
+}
+:root[data-font="custom"] {
+  --imbiri-font: "ImbiriCustomFont", "Manrope", sans-serif;
+  --font-sans: "ImbiriCustomFont", "Manrope", sans-serif;
+}
+:root[data-font="pixel"] {
+  --imbiri-font: "Press Start 2P", "JetBrains Mono", monospace;
+  --font-sans: "Press Start 2P", "JetBrains Mono", monospace;
+}
+
+:root[data-font] body,
+:root[data-font] #root,
+:root[data-font] button,
+:root[data-font] input,
+:root[data-font] select,
+:root[data-font] textarea {
+  font-family: var(--imbiri-font);
+}
+
+:root[data-font="stalinist"] #root,
+:root[data-font="stalinist"] button,
+:root[data-font="stalinist"] input,
+:root[data-font="stalinist"] select,
+:root[data-font="stalinist"] textarea,
+:root[data-font="stalinist"] p,
+:root[data-font="stalinist"] td,
+:root[data-font="stalinist"] th,
+:root[data-font="stalinist"] label,
+:root[data-font="stalinist"] nav span,
+:root[data-font="stalinist"] a {
+  font-weight: 400;
+  font-synthesis-weight: none;
+  font-size: calc(0.56rem * var(--imbiri-font-scale, 1)) !important;
+  line-height: 1.4 !important;
+  letter-spacing: 0 !important;
+  text-shadow: none !important;
+}
+:root[data-font="stalinist"] h1,
+:root[data-font="stalinist"] h2,
+:root[data-font="stalinist"] h3 {
+  font-weight: 400;
+  font-synthesis-weight: none;
+  line-height: 1.32 !important;
+  letter-spacing: 0.01em !important;
+  text-shadow: none !important;
+}
+:root[data-font="stalinist"] h1 {
+  font-size: calc(0.84rem * var(--imbiri-font-scale, 1)) !important;
+  text-shadow: none !important;
+}
+:root[data-font="stalinist"] h2,
+:root[data-font="stalinist"] h3 {
+  font-size: calc(0.68rem * var(--imbiri-font-scale, 1)) !important;
+  text-shadow: none !important;
+}
+:root[data-font="stalinist"] .imbiri-topbar button span {
+  font-size: calc(0.62rem * var(--imbiri-font-scale, 1)) !important;
+}
+:root[data-font="stalinist"] .imbiri-hero-banner {
+  flex-wrap: wrap;
+  row-gap: 0.875rem;
+}
+:root[data-font="stalinist"] .imbiri-hero-banner > div:first-child {
+  flex: 1 1 260px;
+}
+:root[data-font="stalinist"] .imbiri-hero-banner h1 {
+  white-space: normal;
+  overflow: visible;
+}
+:root[data-font="stalinist"] button.imbiri-card-frame {
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+}
+:root[data-font="stalinist"] button.imbiri-card-frame span {
+  font-size: calc(0.55rem * var(--imbiri-font-scale, 1)) !important;
+  line-height: 1.35 !important;
+  text-align: center;
+}
+:root[data-font="stalinist"] .imbiri-sidebar nav button {
+  padding-top: 0.42rem;
+  padding-bottom: 0.42rem;
+}
+:root[data-font="stalinist"] .imbiri-sidebar nav button span,
+:root[data-font="stalinist"] .imbiri-sidebar button {
+  font-size: calc(0.58rem * var(--imbiri-font-scale, 1)) !important;
+}
+:root[data-font="stalinist"] .imbiri-playerbar {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+:root[data-font="stalinist"] .imbiri-playerbar p,
+:root[data-font="stalinist"] .imbiri-playerbar span,
+:root[data-font="stalinist"] .imbiri-playerbar button {
+  font-size: calc(0.58rem * var(--imbiri-font-scale, 1)) !important;
+  line-height: 1.35 !important;
+}
+:root[data-font="stalinist"] .font-mono {
+  font-size: calc(0.56rem * var(--imbiri-font-scale, 1)) !important;
+}
+:root[data-font="russo"] #root,
+:root[data-font="russo"] h1,
+:root[data-font="russo"] h2,
+:root[data-font="russo"] h3,
+:root[data-font="russo"] button {
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: 0.015em;
+}
+:root[data-font="unbounded"] button,
+:root[data-font="unbounded"] input {
+  font-size: 0.88em;
+}
+:root[data-font="pixel"] #root,
+:root[data-font="pixel"] button,
+:root[data-font="pixel"] input,
+:root[data-font="pixel"] select,
+:root[data-font="pixel"] textarea,
+:root[data-font="pixel"] p,
+:root[data-font="pixel"] td,
+:root[data-font="pixel"] th,
+:root[data-font="pixel"] label,
+:root[data-font="pixel"] nav span,
+:root[data-font="pixel"] a {
+  font-weight: 400;
+  font-synthesis-weight: none;
+  font-size: calc(0.58rem * var(--imbiri-font-scale, 1)) !important;
+  line-height: 1.5 !important;
+  letter-spacing: 0 !important;
+}
+:root[data-font="pixel"] h1 {
+  font-size: calc(0.88rem * var(--imbiri-font-scale, 1)) !important;
+  line-height: 1.4 !important;
+  font-weight: 400;
+  font-synthesis-weight: none;
+}
+:root[data-font="pixel"] h2,
+:root[data-font="pixel"] h3 {
+  font-size: calc(0.72rem * var(--imbiri-font-scale, 1)) !important;
+  line-height: 1.4 !important;
+  font-weight: 400;
+  font-synthesis-weight: none;
+}
+:root[data-font="pixel"] .imbiri-hero-banner {
+  flex-wrap: wrap;
+  row-gap: 0.875rem;
+}
+:root[data-font="pixel"] .imbiri-hero-banner > div:first-child {
+  flex: 1 1 260px;
+}
+:root[data-font="pixel"] button.imbiri-card-frame span {
+  font-size: calc(0.52rem * var(--imbiri-font-scale, 1)) !important;
+  text-align: center;
+}
+
+/* Global font-weight slider override across multi-weight fonts */
+:root[data-font-weight]:not([data-font="stalinist"]):not([data-font="russo"]):not([data-font="pixel"]) body,
+:root[data-font-weight]:not([data-font="stalinist"]):not([data-font="russo"]):not([data-font="pixel"]) #root,
+:root[data-font-weight]:not([data-font="stalinist"]):not([data-font="russo"]):not([data-font="pixel"]) p,
+:root[data-font-weight]:not([data-font="stalinist"]):not([data-font="russo"]):not([data-font="pixel"]) span,
+:root[data-font-weight]:not([data-font="stalinist"]):not([data-font="russo"]):not([data-font="pixel"]) a,
+:root[data-font-weight]:not([data-font="stalinist"]):not([data-font="russo"]):not([data-font="pixel"]) td,
+:root[data-font-weight]:not([data-font="stalinist"]):not([data-font="russo"]):not([data-font="pixel"]) th,
+:root[data-font-weight]:not([data-font="stalinist"]):not([data-font="russo"]):not([data-font="pixel"]) label,
+:root[data-font-weight]:not([data-font="stalinist"]):not([data-font="russo"]):not([data-font="pixel"]) input,
+:root[data-font-weight]:not([data-font="stalinist"]):not([data-font="russo"]):not([data-font="pixel"]) select,
+:root[data-font-weight]:not([data-font="stalinist"]):not([data-font="russo"]):not([data-font="pixel"]) textarea,
+:root[data-font-weight]:not([data-font="stalinist"]):not([data-font="russo"]):not([data-font="pixel"]) button {
+  font-weight: var(--imbiri-font-weight) !important;
+}
+:root[data-font-weight]:not([data-font="stalinist"]):not([data-font="russo"]):not([data-font="pixel"]) h1,
+:root[data-font-weight]:not([data-font="stalinist"]):not([data-font="russo"]):not([data-font="pixel"]) h2,
+:root[data-font-weight]:not([data-font="stalinist"]):not([data-font="russo"]):not([data-font="pixel"]) h3,
+:root[data-font-weight]:not([data-font="stalinist"]):not([data-font="russo"]):not([data-font="pixel"]) .font-bold,
+:root[data-font-weight]:not([data-font="stalinist"]):not([data-font="russo"]):not([data-font="pixel"]) .font-semibold {
+  font-weight: var(--imbiri-font-weight-strong) !important;
+}
+
+/* Crisp stroke thickness control for single-weight display fonts (no jagged faux-bold) */
+:root[data-font="stalinist"][data-font-weight="600"] #root,
+:root[data-font="russo"][data-font-weight="600"] #root,
+:root[data-font="pixel"][data-font-weight="600"] #root {
+  -webkit-text-stroke: 0.2px currentColor;
+}
+:root[data-font="stalinist"][data-font-weight="700"] #root,
+:root[data-font="russo"][data-font-weight="700"] #root,
+:root[data-font="pixel"][data-font-weight="700"] #root {
+  -webkit-text-stroke: 0.4px currentColor;
+}
+:root[data-font="stalinist"][data-font-weight="800"] #root,
+:root[data-font="russo"][data-font-weight="800"] #root,
+:root[data-font="pixel"][data-font-weight="800"] #root {
+  -webkit-text-stroke: 0.6px currentColor;
+}
+
+/* Custom font-size scaling across standard themes (75% - 140%) */
+:root[data-font-scale="custom"]:not([data-font="stalinist"]):not([data-font="pixel"]) .text-\[9px\] { font-size: calc(9px * var(--imbiri-font-scale, 1)); }
+:root[data-font-scale="custom"]:not([data-font="stalinist"]):not([data-font="pixel"]) .text-\[10px\] { font-size: calc(10px * var(--imbiri-font-scale, 1)); }
+:root[data-font-scale="custom"]:not([data-font="stalinist"]):not([data-font="pixel"]) .text-\[11px\] { font-size: calc(11px * var(--imbiri-font-scale, 1)); }
+:root[data-font-scale="custom"]:not([data-font="stalinist"]):not([data-font="pixel"]) .text-\[12px\] { font-size: calc(12px * var(--imbiri-font-scale, 1)); }
+:root[data-font-scale="custom"]:not([data-font="stalinist"]):not([data-font="pixel"]) .text-\[13px\] { font-size: calc(13px * var(--imbiri-font-scale, 1)); }
+:root[data-font-scale="custom"]:not([data-font="stalinist"]):not([data-font="pixel"]) .text-\[14px\] { font-size: calc(14px * var(--imbiri-font-scale, 1)); }
+:root[data-font-scale="custom"]:not([data-font="stalinist"]):not([data-font="pixel"]) .text-\[15px\] { font-size: calc(15px * var(--imbiri-font-scale, 1)); }
+:root[data-font-scale="custom"]:not([data-font="stalinist"]):not([data-font="pixel"]) .text-\[16px\] { font-size: calc(16px * var(--imbiri-font-scale, 1)); }
+:root[data-font-scale="custom"]:not([data-font="stalinist"]):not([data-font="pixel"]) .text-\[18px\] { font-size: calc(18px * var(--imbiri-font-scale, 1)); }
+:root[data-font-scale="custom"]:not([data-font="stalinist"]):not([data-font="pixel"]) .text-\[20px\] { font-size: calc(20px * var(--imbiri-font-scale, 1)); }
+:root[data-font-scale="custom"]:not([data-font="stalinist"]):not([data-font="pixel"]) .text-\[22px\] { font-size: calc(22px * var(--imbiri-font-scale, 1)); }
+:root[data-font-scale="custom"]:not([data-font="stalinist"]):not([data-font="pixel"]) .text-\[24px\] { font-size: calc(24px * var(--imbiri-font-scale, 1)); }
+:root[data-font-scale="custom"]:not([data-font="stalinist"]):not([data-font="pixel"]) .text-\[26px\] { font-size: calc(26px * var(--imbiri-font-scale, 1)); }
+:root[data-font-scale="custom"]:not([data-font="stalinist"]):not([data-font="pixel"]) .text-\[28px\] { font-size: calc(28px * var(--imbiri-font-scale, 1)); }
+:root[data-font-scale="custom"]:not([data-font="stalinist"]):not([data-font="pixel"]) .text-\[36px\] { font-size: calc(36px * var(--imbiri-font-scale, 1)); }
+:root[data-font-scale="custom"]:not([data-font="stalinist"]):not([data-font="pixel"]) .text-\[42px\] { font-size: calc(42px * var(--imbiri-font-scale, 1)); }
+
+/* Keep font-picker samples rendered in their own typeface */
+.imbiri-font-sample {
+  font-family: var(--sample-font) !important;
+  font-weight: 400 !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: none;
 }
 
 /* Border radius customization */
@@ -228,6 +481,314 @@
 }
 :root[data-scheme="light"] .imbiri-hero-banner .text-\[\#edf1f5\] {
   color: var(--imbiri-ink);
+}
+
+/* Wallpaper backdrop layer (shared by iOS Glass & matte themes with custom backgrounds) */
+.imbiri-wallpaper {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.imbiri-wallpaper-dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 10, 22, var(--imbiri-bg-dim, 0.25));
+  pointer-events: none;
+}
+
+.imbiri-wp-aurora {
+  background:
+    radial-gradient(ellipse at 18% 18%, rgba(99, 102, 241, 0.65) 0%, transparent 55%),
+    radial-gradient(ellipse at 82% 24%, rgba(45, 212, 191, 0.55) 0%, transparent 52%),
+    radial-gradient(ellipse at 52% 88%, rgba(16, 185, 129, 0.45) 0%, transparent 58%),
+    linear-gradient(135deg, #0b1026 0%, #1d1545 48%, #0a2a38 100%);
+}
+
+.imbiri-wp-sunset {
+  background:
+    radial-gradient(ellipse at 22% 18%, rgba(244, 63, 94, 0.55) 0%, transparent 55%),
+    radial-gradient(ellipse at 78% 72%, rgba(251, 146, 60, 0.58) 0%, transparent 56%),
+    linear-gradient(135deg, #1b0c1e 0%, #581c3c 44%, #9a3412 82%, #d97706 100%);
+}
+
+.imbiri-wp-emerald {
+  background:
+    radial-gradient(ellipse at 15% 80%, rgba(52, 211, 153, 0.42) 0%, transparent 52%),
+    radial-gradient(ellipse at 80% 15%, rgba(20, 184, 166, 0.46) 0%, transparent 54%),
+    linear-gradient(135deg, #041210 0%, #0b2e2f 52%, #0f4c45 100%);
+}
+
+.imbiri-wp-carbon {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(96, 165, 250, 0.14) 0%, transparent 60%),
+    repeating-linear-gradient(
+      135deg,
+      #0c1017 0px,
+      #0c1017 10px,
+      #141a24 10px,
+      #141a24 20px
+    );
+}
+
+/* Reveal wallpaper behind the shell when any wallpaper is active on matte themes */
+:root[data-wallpaper]:not([data-wallpaper="none"]) .imbiri-shell {
+  background-color: transparent;
+}
+:root[data-wallpaper]:not([data-wallpaper="none"]):not([data-glass="on"]) .imbiri-main {
+  background-color: color-mix(in srgb, var(--imbiri-canvas) 68%, transparent);
+}
+:root[data-wallpaper]:not([data-wallpaper="none"]):not([data-glass="on"]) .imbiri-sidebar {
+  background-color: color-mix(in srgb, var(--imbiri-sidebar) 82%, transparent);
+}
+:root[data-wallpaper]:not([data-wallpaper="none"]):not([data-glass="on"]) .imbiri-topbar,
+:root[data-wallpaper]:not([data-wallpaper="none"]):not([data-glass="on"]) .imbiri-playerbar {
+  background-color: color-mix(in srgb, var(--imbiri-dock) 84%, transparent);
+}
+
+/* ==========================================================================
+   LIQUID GLASS MODE (toggleable on ANY theme via data-glass="on")
+   Floating frosted islands, transparent content panels, glass buttons
+   ========================================================================== */
+:root[data-glass="on"] .imbiri-shell {
+  background-color: transparent;
+  padding: 0.625rem;
+  gap: 0.625rem;
+}
+
+:root[data-glass="on"] .imbiri-topbar {
+  position: relative;
+  z-index: 20;
+  border-radius: 9999px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--imbiri-bar) 42%, rgba(255, 255, 255, 0.16)) 0%,
+    color-mix(in srgb, var(--imbiri-dock) 26%, rgba(255, 255, 255, 0.08)) 100%
+  );
+  backdrop-filter: blur(22px) saturate(155%);
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    0 10px 28px rgba(0, 0, 0, 0.22);
+  padding-left: 0.875rem;
+  padding-right: 0.875rem;
+}
+
+:root[data-glass="on"] .imbiri-topbar input {
+  background: color-mix(in srgb, var(--imbiri-dock) 48%, transparent) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  border-radius: 9999px !important;
+}
+
+:root[data-glass="on"] .imbiri-topbar button.bg-\[\#12283e\],
+:root[data-glass="on"] .imbiri-topbar button:last-child {
+  background: color-mix(in srgb, var(--imbiri-accent) 24%, rgba(255, 255, 255, 0.12));
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 9999px;
+}
+
+:root[data-glass="on"] .imbiri-workspace {
+  gap: 0.625rem;
+}
+
+:root[data-glass="on"] .imbiri-sidebar-desktop .imbiri-sidebar,
+:root[data-glass="on"] .imbiri-sidebar {
+  border-radius: 1.5rem;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--imbiri-sidebar) 36%, rgba(255, 255, 255, 0.14)) 0%,
+    color-mix(in srgb, var(--imbiri-sidebar) 22%, rgba(255, 255, 255, 0.06)) 100%
+  );
+  backdrop-filter: blur(24px) saturate(155%);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 12px 32px rgba(0, 0, 0, 0.22);
+}
+
+:root[data-glass="on"] .imbiri-sidebar nav button.bg-\[\#1d2530\] {
+  background: color-mix(in srgb, var(--imbiri-accent) 22%, rgba(255, 255, 255, 0.16));
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+
+:root[data-glass="on"] .imbiri-sidebar nav button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+:root[data-glass="on"]:not([data-scheme="light"]) .imbiri-sidebar .text-\[\#6d7885\],
+:root[data-glass="on"]:not([data-scheme="light"]) .imbiri-sidebar .text-\[\#a6b2be\],
+:root[data-glass="on"]:not([data-scheme="light"]) .imbiri-main .text-\[\#6d7885\],
+:root[data-glass="on"]:not([data-scheme="light"]) .imbiri-main .text-\[\#a6b2be\],
+:root[data-glass="on"]:not([data-scheme="light"]) .imbiri-playerbar .text-\[\#6d7885\],
+:root[data-glass="on"]:not([data-scheme="light"]) .imbiri-playerbar .text-\[\#a6b2be\] {
+  color: rgba(240, 247, 255, 0.82);
+}
+
+:root[data-glass="on"] .imbiri-main {
+  background: transparent !important;
+}
+
+/* Fully transparent content containers (no heavy fill or blur blocking wallpaper) */
+:root[data-glass="on"] .imbiri-hero-banner {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  border-radius: 1.5rem;
+  box-shadow: none !important;
+}
+
+:root[data-glass="on"] div.imbiri-card-frame {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  border-radius: 1.25rem;
+  box-shadow: none !important;
+}
+
+:root[data-glass="on"] div.imbiri-card-frame.group:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Semi-transparent liquid glass buttons (quick access tiles + action buttons) */
+:root[data-glass="on"] button.imbiri-card-frame {
+  background: rgba(255, 255, 255, 0.14) !important;
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  border-radius: 1.25rem;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 6px 20px rgba(0, 0, 0, 0.18) !important;
+}
+
+:root[data-glass="on"] button.imbiri-card-frame:hover {
+  background: rgba(255, 255, 255, 0.24) !important;
+}
+
+/* Active & hover track rows inside main stay airy and translucent */
+:root[data-glass="on"] .imbiri-main .bg-\[\#1d2530\] {
+  background-color: color-mix(in srgb, var(--imbiri-accent) 18%, rgba(255, 255, 255, 0.09)) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-radius: 0.75rem;
+}
+:root[data-glass="on"] .imbiri-main .hover\:bg-\[\#20262d\]:hover {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  border-radius: 0.75rem;
+}
+
+:root[data-glass="on"] .imbiri-playerbar {
+  position: relative;
+  z-index: 20;
+  border-radius: 1.35rem;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--imbiri-dock) 38%, rgba(255, 255, 255, 0.16)) 0%,
+    color-mix(in srgb, var(--imbiri-dock) 24%, rgba(255, 255, 255, 0.08)) 100%
+  );
+  backdrop-filter: blur(24px) saturate(155%);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    0 12px 32px rgba(0, 0, 0, 0.26);
+}
+
+:root[data-glass="on"] .imbiri-nowplaying {
+  border-radius: 1.5rem;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--imbiri-dock) 36%, rgba(255, 255, 255, 0.14)) 0%,
+    color-mix(in srgb, var(--imbiri-dock) 22%, rgba(255, 255, 255, 0.06)) 100%
+  );
+  backdrop-filter: blur(24px) saturate(155%);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 12px 32px rgba(0, 0, 0, 0.22);
+}
+
+:root[data-glass="on"] [role="dialog"] {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--imbiri-bar) 80%, transparent) 0%,
+    color-mix(in srgb, var(--imbiri-dock) 88%, transparent) 100%
+  );
+  backdrop-filter: blur(28px) saturate(155%);
+  -webkit-backdrop-filter: blur(28px) saturate(155%);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+}
+
+:root[data-glass="on"] [role="dialog"] .bg-\[\#131a24\] {
+  background-color: transparent;
+}
+
+:root[data-glass="on"] [role="dialog"] .bg-\[\#07101b\] {
+  background-color: color-mix(in srgb, var(--imbiri-dock) 52%, transparent);
+}
+
+:root[data-glass="on"] .imbiri-hero-banner button.bg-\[\#131a24\]\/80 {
+  background: rgba(255, 255, 255, 0.14) !important;
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  border-color: rgba(255, 255, 255, 0.3) !important;
+}
+:root[data-glass="on"] .imbiri-hero-banner button.bg-\[\#131a24\]\/80:hover {
+  background: rgba(255, 255, 255, 0.24) !important;
+}
+
+:root[data-glass="on"] .bg-\[\#1c85e2\] {
+  background: color-mix(in srgb, var(--imbiri-accent) 44%, transparent) !important;
+  backdrop-filter: blur(16px) saturate(165%);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
+  border: 1px solid color-mix(in srgb, var(--imbiri-sky) 55%, rgba(255, 255, 255, 0.35)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 6px 18px color-mix(in srgb, var(--imbiri-accent) 26%, transparent) !important;
+}
+:root[data-glass="on"] button.bg-\[\#1c85e2\]:hover {
+  background: color-mix(in srgb, var(--imbiri-accent) 58%, transparent) !important;
+}
+:root[data-glass="on"]:not([data-scheme="light"]) .bg-\[\#1c85e2\].text-white,
+:root[data-glass="on"]:not([data-scheme="light"]) .bg-\[\#1c85e2\] span,
+:root[data-glass="on"]:not([data-scheme="light"]) .bg-\[\#1c85e2\] svg {
+  color: #ffffff !important;
+}
+
+:root[data-glass="on"][data-scheme="light"] .imbiri-topbar,
+:root[data-glass="on"][data-scheme="light"] .imbiri-sidebar,
+:root[data-glass="on"][data-scheme="light"] .imbiri-playerbar,
+:root[data-glass="on"][data-scheme="light"] .imbiri-nowplaying,
+:root[data-glass="on"][data-scheme="light"] button.imbiri-card-frame {
+  border-color: rgba(20, 26, 36, 0.16) !important;
+}
+:root[data-glass="on"][data-scheme="light"] .imbiri-hero-banner,
+:root[data-glass="on"][data-scheme="light"] div.imbiri-card-frame {
+  border-color: rgba(20, 26, 36, 0.18) !important;
+}
+:root[data-glass="on"][data-scheme="light"] button.imbiri-card-frame {
+  background: rgba(255, 255, 255, 0.46) !important;
+}
+
+:root[data-glass="on"] .bg-\[\#2e333a\] {
+  background-color: rgba(255, 255, 255, 0.24);
+}
+
+@media (max-width: 639px) {
+  :root[data-glass="on"] .imbiri-shell {
+    padding: 0.375rem;
+    gap: 0.375rem;
+  }
 }
 
 /* Custom range sliders styled cleanly across matte dark & light themes */

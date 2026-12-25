@@ -79,6 +79,7 @@ export type UiScaleOption = 'auto' | 0.9 | 1 | 1.1 | 1.2;
 
 export type StylePresetId =
   | 'imbiri'
+  | 'ios-glass'
   | 'ios-matte'
   | 'spotify'
   | 'yandex'
@@ -103,6 +104,7 @@ export type ThemeId =
   | 'ocean'
   | 'graphite'
   | 'oled'
+  | 'ios-glass'
   | 'ios-matte'
   | 'spotify'
   | 'yandex'
@@ -144,7 +146,20 @@ export type AccentId =
   | 'rose';
 
 export type BorderRadiusOption = 'sharp' | 'rounded' | 'pill';
-export type UiFontOption = 'manrope' | 'system' | 'mono';
+export type UiFontOption =
+  | 'manrope'
+  | 'system'
+  | 'mono'
+  | 'stalinist'
+  | 'russo'
+  | 'unbounded'
+  | 'exo2'
+  | 'rubik'
+  | 'comic'
+  | 'cyberpunk'
+  | 'pixel'
+  | 'custom';
+export type WallpaperId = 'none' | 'ios-wave' | 'aurora' | 'sunset' | 'emerald' | 'carbon' | 'custom';
 export type ListDensityOption = 'compact' | 'normal' | 'spacious';
 export type CoverShapeOption = 'square' | 'rounded' | 'circle';
 export type CardBorderOption = 'none' | 'thin' | 'strong';
@@ -162,7 +177,12 @@ export interface CustomStylePreset {
   coverShape: CoverShapeOption;
   cardBorders: CardBorderOption;
   uiFont: UiFontOption;
+  fontWeight?: number;
+  fontScale?: number;
+  liquidGlass?: boolean;
   animationsEnabled: boolean;
+  wallpaper?: WallpaperId;
+  bgDim?: number;
 }
 
 export interface PlayerSettings {
@@ -181,10 +201,15 @@ export interface PlayerSettings {
   customAccentHex?: string;
   borderRadius?: BorderRadiusOption;
   uiFont?: UiFontOption;
+  fontWeight?: number;
+  fontScale?: number;
+  liquidGlass?: boolean;
   listDensity?: ListDensityOption;
   coverShape?: CoverShapeOption;
   cardBorders?: CardBorderOption;
   animationsEnabled?: boolean;
+  wallpaper?: WallpaperId;
+  bgDim?: number;
   customPresets?: CustomStylePreset[];
   eqPreset?: EqPreset;
   autoFetchLyrics?: boolean;
