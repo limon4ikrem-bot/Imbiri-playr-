@@ -1,8 +1,10 @@
 import type {
   AccentId,
   BorderRadiusOption,
+  CardBorderOption,
+  CoverShapeOption,
   EqPreset,
-  GlassTone,
+  ListDensityOption,
   PlayerSettings,
   StylePresetId,
   ThemeId,
@@ -12,6 +14,7 @@ import type {
 export interface ThemePreset {
   id: ThemeId;
   label: string;
+  isLight?: boolean;
   sidebar: string;
   dock: string;
   bar: string;
@@ -21,10 +24,7 @@ export interface ThemePreset {
   card: string;
   cardHover: string;
   track: string;
-  wallpaperA: string;
-  wallpaperB: string;
-  wallpaperC: string;
-  wallpaperBase: string;
+  beak: string;
 }
 
 export interface AccentPreset {
@@ -38,19 +38,15 @@ export interface AccentPreset {
 }
 
 export interface StylePreset {
-  id: StylePresetId;
+  id: Exclude<StylePresetId, `custom-${string}`>;
   label: string;
-  brandLabel: string;
   subtitle: string;
   theme: ThemeId;
   accent: AccentId;
   borderRadius: BorderRadiusOption;
-  compactList: boolean;
-  liquidGlass: boolean;
-  glassTone: GlassTone;
-  glassBlur: number;
-  glassOpacity: number;
-  showAmbientGlow: boolean;
+  listDensity: ListDensityOption;
+  coverShape: CoverShapeOption;
+  cardBorders: CardBorderOption;
   previewBg: string;
   previewCard: string;
   previewAccent: string;
@@ -61,55 +57,43 @@ export const STYLE_PRESETS: StylePreset[] = [
   {
     id: 'imbiri',
     label: 'Imbiri',
-    brandLabel: 'Imbiri',
-    subtitle: 'Классика Windows',
+    subtitle: 'Матовый синий',
     theme: 'midnight',
     accent: 'blue',
     borderRadius: 'rounded',
-    compactList: false,
-    liquidGlass: false,
-    glassTone: 'dark',
-    glassBlur: 20,
-    glassOpacity: 50,
-    showAmbientGlow: false,
+    listDensity: 'normal',
+    coverShape: 'rounded',
+    cardBorders: 'thin',
     previewBg: '#041118',
     previewCard: '#151d23',
     previewAccent: '#1c85e2',
     previewSecondary: '#7cd9fc',
   },
   {
-    id: 'ios26',
-    label: 'iOS 26 Glass',
-    brandLabel: 'Music',
-    subtitle: 'Жидкое стекло',
-    theme: 'ios26',
+    id: 'ios-matte',
+    label: 'Cobalt Matte',
+    subtitle: 'Плотный кобальт',
+    theme: 'ios-matte',
     accent: 'ice',
     borderRadius: 'pill',
-    compactList: false,
-    liquidGlass: true,
-    glassTone: 'crystal',
-    glassBlur: 24,
-    glassOpacity: 30,
-    showAmbientGlow: true,
-    previewBg: '#1c3e96',
-    previewCard: '#3b88b8',
-    previewAccent: '#63d8ff',
-    previewSecondary: '#9cf2e6',
+    listDensity: 'spacious',
+    coverShape: 'rounded',
+    cardBorders: 'thin',
+    previewBg: '#0e2247',
+    previewCard: '#1a3870',
+    previewAccent: '#47b8ff',
+    previewSecondary: '#9ee8ff',
   },
   {
     id: 'spotify',
     label: 'Spotify',
-    brandLabel: 'Spotify',
     subtitle: 'Уголь и зелёный',
     theme: 'spotify',
     accent: 'green',
     borderRadius: 'pill',
-    compactList: false,
-    liquidGlass: false,
-    glassTone: 'dark',
-    glassBlur: 22,
-    glassOpacity: 44,
-    showAmbientGlow: true,
+    listDensity: 'normal',
+    coverShape: 'rounded',
+    cardBorders: 'none',
     previewBg: '#000000',
     previewCard: '#181818',
     previewAccent: '#1db954',
@@ -118,17 +102,13 @@ export const STYLE_PRESETS: StylePreset[] = [
   {
     id: 'yandex',
     label: 'Яндекс Музыка',
-    brandLabel: 'Яндекс Музыка',
     subtitle: 'Графит и жёлтый',
     theme: 'yandex',
     accent: 'yellow',
     borderRadius: 'rounded',
-    compactList: false,
-    liquidGlass: false,
-    glassTone: 'dark',
-    glassBlur: 22,
-    glassOpacity: 46,
-    showAmbientGlow: true,
+    listDensity: 'normal',
+    coverShape: 'rounded',
+    cardBorders: 'thin',
     previewBg: '#0b0b0c',
     previewCard: '#1c1c1f',
     previewAccent: '#ffcc00',
@@ -137,17 +117,13 @@ export const STYLE_PRESETS: StylePreset[] = [
   {
     id: 'soundcloud',
     label: 'SoundCloud',
-    brandLabel: 'SoundCloud',
     subtitle: 'Студийный оранж',
     theme: 'soundcloud',
     accent: 'orange',
     borderRadius: 'sharp',
-    compactList: true,
-    liquidGlass: false,
-    glassTone: 'dark',
-    glassBlur: 20,
-    glassOpacity: 48,
-    showAmbientGlow: false,
+    listDensity: 'compact',
+    coverShape: 'square',
+    cardBorders: 'thin',
     previewBg: '#111111',
     previewCard: '#202020',
     previewAccent: '#ff5500',
@@ -156,36 +132,28 @@ export const STYLE_PRESETS: StylePreset[] = [
   {
     id: 'apple',
     label: 'Apple Music',
-    brandLabel: 'Music',
-    subtitle: 'Коралл и стекло',
+    subtitle: 'Коралл и обсидиан',
     theme: 'apple',
     accent: 'coral',
     borderRadius: 'pill',
-    compactList: false,
-    liquidGlass: true,
-    glassTone: 'dark',
-    glassBlur: 26,
-    glassOpacity: 40,
-    showAmbientGlow: true,
-    previewBg: '#16090e',
-    previewCard: '#28131b',
+    listDensity: 'spacious',
+    coverShape: 'rounded',
+    cardBorders: 'thin',
+    previewBg: '#14080d',
+    previewCard: '#241219',
     previewAccent: '#fa2d48',
     previewSecondary: '#ff7096',
   },
   {
     id: 'youtube',
     label: 'YouTube Music',
-    brandLabel: 'Music',
     subtitle: 'Чёрный и алый',
     theme: 'youtube',
     accent: 'red',
     borderRadius: 'rounded',
-    compactList: false,
-    liquidGlass: false,
-    glassTone: 'dark',
-    glassBlur: 22,
-    glassOpacity: 46,
-    showAmbientGlow: true,
+    listDensity: 'normal',
+    coverShape: 'square',
+    cardBorders: 'thin',
     previewBg: '#030303',
     previewCard: '#1a1a1a',
     previewAccent: '#ff0033',
@@ -194,17 +162,13 @@ export const STYLE_PRESETS: StylePreset[] = [
   {
     id: 'vk',
     label: 'VK Музыка',
-    brandLabel: 'VK Музыка',
     subtitle: 'Сланец и синий',
     theme: 'vk',
     accent: 'vkblue',
     borderRadius: 'rounded',
-    compactList: false,
-    liquidGlass: false,
-    glassTone: 'dark',
-    glassBlur: 22,
-    glassOpacity: 42,
-    showAmbientGlow: true,
+    listDensity: 'normal',
+    coverShape: 'rounded',
+    cardBorders: 'thin',
     previewBg: '#0b1422',
     previewCard: '#16243b',
     previewAccent: '#2787f5',
@@ -213,21 +177,152 @@ export const STYLE_PRESETS: StylePreset[] = [
   {
     id: 'tidal',
     label: 'TIDAL',
-    brandLabel: 'TIDAL',
     subtitle: 'OLED и бирюза',
     theme: 'tidal',
     accent: 'teal',
     borderRadius: 'sharp',
-    compactList: true,
-    liquidGlass: false,
-    glassTone: 'dark',
-    glassBlur: 20,
-    glassOpacity: 42,
-    showAmbientGlow: false,
+    listDensity: 'compact',
+    coverShape: 'square',
+    cardBorders: 'thin',
     previewBg: '#000000',
     previewCard: '#121518',
     previewAccent: '#32f5e6',
     previewSecondary: '#139e90',
+  },
+  {
+    id: 'deezer',
+    label: 'Deezer',
+    subtitle: 'Слива и фиолет',
+    theme: 'deezer',
+    accent: 'violet',
+    borderRadius: 'rounded',
+    listDensity: 'normal',
+    coverShape: 'rounded',
+    cardBorders: 'thin',
+    previewBg: '#0f0916',
+    previewCard: '#20152e',
+    previewAccent: '#a238ff',
+    previewSecondary: '#d09cff',
+  },
+  {
+    id: 'winamp',
+    label: 'Winamp Classic',
+    subtitle: 'Ретро и лайм',
+    theme: 'winamp',
+    accent: 'lime',
+    borderRadius: 'sharp',
+    listDensity: 'compact',
+    coverShape: 'square',
+    cardBorders: 'strong',
+    previewBg: '#191c24',
+    previewCard: '#252936',
+    previewAccent: '#39e75f',
+    previewSecondary: '#c0a23f',
+  },
+  {
+    id: 'cyberpunk',
+    label: 'Cyberpunk',
+    subtitle: 'Неон и жёлтый',
+    theme: 'cyberpunk',
+    accent: 'cyber',
+    borderRadius: 'sharp',
+    listDensity: 'normal',
+    coverShape: 'square',
+    cardBorders: 'strong',
+    previewBg: '#0b0a17',
+    previewCard: '#1a1730',
+    previewAccent: '#fcee0a',
+    previewSecondary: '#00f0ff',
+  },
+  {
+    id: 'synthwave',
+    label: 'Synthwave',
+    subtitle: 'Сумерки и неон',
+    theme: 'synthwave',
+    accent: 'pink',
+    borderRadius: 'rounded',
+    listDensity: 'normal',
+    coverShape: 'rounded',
+    cardBorders: 'thin',
+    previewBg: '#160d26',
+    previewCard: '#271740',
+    previewAccent: '#ff2e97',
+    previewSecondary: '#4ce8ff',
+  },
+  {
+    id: 'forest',
+    label: 'Forest Matte',
+    subtitle: 'Хвоя и изумруд',
+    theme: 'forest',
+    accent: 'emerald',
+    borderRadius: 'rounded',
+    listDensity: 'spacious',
+    coverShape: 'rounded',
+    cardBorders: 'thin',
+    previewBg: '#0a1410',
+    previewCard: '#16261f',
+    previewAccent: '#48b882',
+    previewSecondary: '#98e0bc',
+  },
+  {
+    id: 'minimal-light',
+    label: 'Minimal Light',
+    subtitle: 'Светлый матовый',
+    theme: 'minimal-light',
+    accent: 'steel',
+    borderRadius: 'rounded',
+    listDensity: 'spacious',
+    coverShape: 'rounded',
+    cardBorders: 'thin',
+    previewBg: '#e8edf2',
+    previewCard: '#ffffff',
+    previewAccent: '#1d6fe2',
+    previewSecondary: '#7daef2',
+  },
+  {
+    id: 'sepia',
+    label: 'Sepia',
+    subtitle: 'Тёплый пергамент',
+    theme: 'sepia',
+    accent: 'terracotta',
+    borderRadius: 'rounded',
+    listDensity: 'normal',
+    coverShape: 'rounded',
+    cardBorders: 'thin',
+    previewBg: '#e4d8c2',
+    previewCard: '#f7f1e5',
+    previewAccent: '#a45a28',
+    previewSecondary: '#d89b66',
+  },
+  {
+    id: 'dracula',
+    label: 'Dracula',
+    subtitle: 'Лаванда и сланец',
+    theme: 'dracula',
+    accent: 'indigo',
+    borderRadius: 'rounded',
+    listDensity: 'normal',
+    coverShape: 'rounded',
+    cardBorders: 'thin',
+    previewBg: '#1e1f29',
+    previewCard: '#313444',
+    previewAccent: '#bd93f9',
+    previewSecondary: '#ff79c6',
+  },
+  {
+    id: 'nord',
+    label: 'Nord',
+    subtitle: 'Арктический лёд',
+    theme: 'nord',
+    accent: 'frost',
+    borderRadius: 'rounded',
+    listDensity: 'normal',
+    coverShape: 'rounded',
+    cardBorders: 'thin',
+    previewBg: '#242933',
+    previewCard: '#3b4252',
+    previewAccent: '#88c0d0',
+    previewSecondary: '#81a1c1',
   },
 ];
 
@@ -244,27 +339,21 @@ export const THEME_PRESETS: ThemePreset[] = [
     card: '#20262d',
     cardHover: '#262d36',
     track: '#2e333a',
-    wallpaperBase: '#0d2042',
-    wallpaperA: '#2458c9',
-    wallpaperB: '#3b9eb5',
-    wallpaperC: '#78d2e8',
+    beak: '#ff9624',
   },
   {
-    id: 'ios26',
-    label: 'iOS 26',
-    sidebar: '#132d63',
-    dock: '#102755',
-    bar: '#1a3f7d',
-    canvas: '#153670',
-    surface: '#1e4a8c',
-    active: '#255aa3',
-    card: '#1f4987',
-    cardHover: '#2a5da6',
-    track: '#3c6db5',
-    wallpaperBase: '#183f7f',
-    wallpaperA: '#2952d6',
-    wallpaperB: '#53b8b2',
-    wallpaperC: '#7dc9ff',
+    id: 'ios-matte',
+    label: 'Кобальт',
+    sidebar: '#0c1d3e',
+    dock: '#102650',
+    bar: '#153166',
+    canvas: '#122a58',
+    surface: '#193770',
+    active: '#21458a',
+    card: '#1a3870',
+    cardHover: '#224587',
+    track: '#3159a3',
+    beak: '#ff9f2e',
   },
   {
     id: 'ocean',
@@ -278,10 +367,7 @@ export const THEME_PRESETS: ThemePreset[] = [
     card: '#182c3b',
     cardHover: '#1e3647',
     track: '#273e50',
-    wallpaperBase: '#072235',
-    wallpaperA: '#0f6a91',
-    wallpaperB: '#2cb3a6',
-    wallpaperC: '#6ed4ef',
+    beak: '#ff9a2e',
   },
   {
     id: 'graphite',
@@ -295,10 +381,7 @@ export const THEME_PRESETS: ThemePreset[] = [
     card: '#23262e',
     cardHover: '#2b2f39',
     track: '#373c46',
-    wallpaperBase: '#161a22',
-    wallpaperA: '#3d4c6b',
-    wallpaperB: '#5e768f',
-    wallpaperC: '#9ab0c7',
+    beak: '#f59e0b',
   },
   {
     id: 'oled',
@@ -312,10 +395,7 @@ export const THEME_PRESETS: ThemePreset[] = [
     card: '#12161d',
     cardHover: '#1a2029',
     track: '#262c36',
-    wallpaperBase: '#060a14',
-    wallpaperA: '#1d3c8a',
-    wallpaperB: '#165a72',
-    wallpaperC: '#4da3e8',
+    beak: '#ff9824',
   },
   {
     id: 'spotify',
@@ -329,10 +409,7 @@ export const THEME_PRESETS: ThemePreset[] = [
     card: '#1a1a1a',
     cardHover: '#282828',
     track: '#3e3e3e',
-    wallpaperBase: '#061a0e',
-    wallpaperA: '#1db954',
-    wallpaperB: '#0c7046',
-    wallpaperC: '#4ade80',
+    beak: '#ffd166',
   },
   {
     id: 'yandex',
@@ -346,10 +423,7 @@ export const THEME_PRESETS: ThemePreset[] = [
     card: '#1e1e22',
     cardHover: '#2a2a30',
     track: '#383840',
-    wallpaperBase: '#1d1504',
-    wallpaperA: '#c98800',
-    wallpaperB: '#944a00',
-    wallpaperC: '#ffd12e',
+    beak: '#ff6624',
   },
   {
     id: 'soundcloud',
@@ -363,10 +437,7 @@ export const THEME_PRESETS: ThemePreset[] = [
     card: '#1f1f1f',
     cardHover: '#2c2c2c',
     track: '#3a3a3a',
-    wallpaperBase: '#1c0d06',
-    wallpaperA: '#cc4400',
-    wallpaperB: '#852d14',
-    wallpaperC: '#ff8a4c',
+    beak: '#ffc44d',
   },
   {
     id: 'apple',
@@ -380,10 +451,7 @@ export const THEME_PRESETS: ThemePreset[] = [
     card: '#2c151f',
     cardHover: '#3a1d2a',
     track: '#4d2738',
-    wallpaperBase: '#240814',
-    wallpaperA: '#d91f48',
-    wallpaperB: '#6a2fb8',
-    wallpaperC: '#ff7da0',
+    beak: '#ffb366',
   },
   {
     id: 'youtube',
@@ -397,10 +465,7 @@ export const THEME_PRESETS: ThemePreset[] = [
     card: '#1a1a1a',
     cardHover: '#262626',
     track: '#3a3a3a',
-    wallpaperBase: '#180408',
-    wallpaperA: '#b80024',
-    wallpaperB: '#4d1328',
-    wallpaperC: '#ff526d',
+    beak: '#ffbe3d',
   },
   {
     id: 'vk',
@@ -414,10 +479,7 @@ export const THEME_PRESETS: ThemePreset[] = [
     card: '#162844',
     cardHover: '#1f375b',
     track: '#2c4870',
-    wallpaperBase: '#0b1c3c',
-    wallpaperA: '#1d69db',
-    wallpaperB: '#189ab4',
-    wallpaperC: '#77c2ff',
+    beak: '#ff9c29',
   },
   {
     id: 'tidal',
@@ -431,16 +493,141 @@ export const THEME_PRESETS: ThemePreset[] = [
     card: '#11161b',
     cardHover: '#1a2128',
     track: '#29323b',
-    wallpaperBase: '#041214',
-    wallpaperA: '#136e73',
-    wallpaperB: '#0c3b54',
-    wallpaperC: '#38f2e6',
+    beak: '#ffc145',
+  },
+  {
+    id: 'deezer',
+    label: 'Deezer',
+    sidebar: '#0f0916',
+    dock: '#150d1f',
+    bar: '#1c1229',
+    canvas: '#180f24',
+    surface: '#231733',
+    active: '#2e1f42',
+    card: '#241835',
+    cardHover: '#312147',
+    track: '#43305e',
+    beak: '#ffae3d',
+  },
+  {
+    id: 'winamp',
+    label: 'Winamp',
+    sidebar: '#14171f',
+    dock: '#181b24',
+    bar: '#222633',
+    canvas: '#1c1f29',
+    surface: '#262b38',
+    active: '#313747',
+    card: '#282d3b',
+    cardHover: '#33394a',
+    track: '#434a5e',
+    beak: '#f2c94c',
+  },
+  {
+    id: 'cyberpunk',
+    label: 'Cyberpunk',
+    sidebar: '#090814',
+    dock: '#0e0c1f',
+    bar: '#16132b',
+    canvas: '#110e24',
+    surface: '#1c1836',
+    active: '#28224a',
+    card: '#1d1938',
+    cardHover: '#28234a',
+    track: '#383066',
+    beak: '#00f0ff',
+  },
+  {
+    id: 'synthwave',
+    label: 'Synthwave',
+    sidebar: '#120a21',
+    dock: '#180e2b',
+    bar: '#22143a',
+    canvas: '#1b0f30',
+    surface: '#281842',
+    active: '#341f54',
+    card: '#291944',
+    cardHover: '#372159',
+    track: '#4d3078',
+    beak: '#ffba42',
+  },
+  {
+    id: 'forest',
+    label: 'Forest Matte',
+    sidebar: '#08120e',
+    dock: '#0c1a14',
+    bar: '#13241c',
+    canvas: '#101f18',
+    surface: '#182b22',
+    active: '#20382d',
+    card: '#192d24',
+    cardHover: '#223b30',
+    track: '#2f4f40',
+    beak: '#f2b144',
+  },
+  {
+    id: 'minimal-light',
+    label: 'Light',
+    isLight: true,
+    sidebar: '#e8edf2',
+    dock: '#f0f3f7',
+    bar: '#ffffff',
+    canvas: '#f4f6f9',
+    surface: '#eaeff5',
+    active: '#dfe7f1',
+    card: '#ffffff',
+    cardHover: '#edf2f7',
+    track: '#d3dce6',
+    beak: '#f0821f',
+  },
+  {
+    id: 'sepia',
+    label: 'Sepia',
+    isLight: true,
+    sidebar: '#e3d6be',
+    dock: '#eadfc9',
+    bar: '#f5efe2',
+    canvas: '#efe6d5',
+    surface: '#e8dcc7',
+    active: '#decfb4',
+    card: '#f8f2e7',
+    cardHover: '#efe4d0',
+    track: '#d1c0a3',
+    beak: '#d96b27',
+  },
+  {
+    id: 'dracula',
+    label: 'Dracula',
+    sidebar: '#1d1e27',
+    dock: '#21222c',
+    bar: '#282a36',
+    canvas: '#242632',
+    surface: '#2f3241',
+    active: '#393d4f',
+    card: '#313444',
+    cardHover: '#3d4155',
+    track: '#4f546d',
+    beak: '#ffb86c',
+  },
+  {
+    id: 'nord',
+    label: 'Nord',
+    sidebar: '#232831',
+    dock: '#292f3a',
+    bar: '#2e3440',
+    canvas: '#2b303c',
+    surface: '#353c4a',
+    active: '#404859',
+    card: '#3b4252',
+    cardHover: '#434c5e',
+    track: '#4c566a',
+    beak: '#ebcb8b',
   },
 ];
 
 export const ACCENT_PRESETS: AccentPreset[] = [
   {id: 'blue', label: 'Синий', accent: '#1c85e2', hover: '#2b94f0', sky: '#7cd9fc', soft: '#12283e', onAccent: '#ffffff'},
-  {id: 'ice', label: 'Аква', accent: '#259cf5', hover: '#42afff', sky: '#9ee8ff', soft: '#123866', onAccent: '#ffffff'},
+  {id: 'ice', label: 'Кобальт', accent: '#3ba6ff', hover: '#57b5ff', sky: '#9ee8ff', soft: '#14335e', onAccent: '#071526'},
   {id: 'green', label: 'Spotify', accent: '#1db954', hover: '#1ed760', sky: '#72f0a0', soft: '#0d2616', onAccent: '#09120c'},
   {id: 'yellow', label: 'Яндекс', accent: '#ffcc00', hover: '#ffd633', sky: '#ffe470', soft: '#2b2406', onAccent: '#111111'},
   {id: 'orange', label: 'Оранж', accent: '#ff5500', hover: '#ff6e26', sky: '#ff9e6b', soft: '#331507', onAccent: '#ffffff'},
@@ -448,8 +635,15 @@ export const ACCENT_PRESETS: AccentPreset[] = [
   {id: 'red', label: 'Алый', accent: '#ff0033', hover: '#ff2954', sky: '#ff7d97', soft: '#360a13', onAccent: '#ffffff'},
   {id: 'vkblue', label: 'VK Синий', accent: '#2787f5', hover: '#4298ff', sky: '#8fc5ff', soft: '#10294a', onAccent: '#ffffff'},
   {id: 'teal', label: 'Бирюза', accent: '#139e90', hover: '#1bb5a6', sky: '#7ce0cf', soft: '#0f2e2c', onAccent: '#ffffff'},
-  {id: 'indigo', label: 'Индиго', accent: '#5b6ce0', hover: '#7080ee', sky: '#aeb9ff', soft: '#171d3d', onAccent: '#ffffff'},
-  {id: 'violet', label: 'Фиалка', accent: '#8e55d6', hover: '#a16be6', sky: '#cfa8ff', soft: '#241738', onAccent: '#ffffff'},
+  {id: 'violet', label: 'Deezer', accent: '#a238ff', hover: '#b35eff', sky: '#d7a8ff', soft: '#291242', onAccent: '#ffffff'},
+  {id: 'lime', label: 'Winamp', accent: '#39e75f', hover: '#58f078', sky: '#9ffab3', soft: '#102c18', onAccent: '#08140b'},
+  {id: 'cyber', label: 'Cyber', accent: '#fcee0a', hover: '#fff34d', sky: '#00f0ff', soft: '#333006', onAccent: '#0b0a17'},
+  {id: 'pink', label: 'Synth', accent: '#ff2e97', hover: '#ff52aa', sky: '#ff95cb', soft: '#381028', onAccent: '#ffffff'},
+  {id: 'emerald', label: 'Лес', accent: '#48b882', hover: '#5ec996', sky: '#98e0bc', soft: '#122e22', onAccent: '#07140e'},
+  {id: 'steel', label: 'Сталь', accent: '#1d6fe2', hover: '#3080f0', sky: '#5c9df2', soft: '#d8e6f8', onAccent: '#ffffff'},
+  {id: 'terracotta', label: 'Сепия', accent: '#a45a28', hover: '#b86832', sky: '#d48a54', soft: '#e5cfba', onAccent: '#ffffff'},
+  {id: 'indigo', label: 'Dracula', accent: '#bd93f9', hover: '#cda9ff', sky: '#e2ccff', soft: '#2c2542', onAccent: '#181421'},
+  {id: 'frost', label: 'Nord', accent: '#88c0d0', hover: '#9bcdd9', sky: '#b5dce6', soft: '#2d3f4a', onAccent: '#1b2229'},
   {id: 'amber', label: 'Янтарь', accent: '#c97b18', hover: '#de8c22', sky: '#f7c986', soft: '#302210', onAccent: '#111111'},
   {id: 'rose', label: 'Роза', accent: '#c95374', hover: '#dc6687', sky: '#f3a6bc', soft: '#341722', onAccent: '#ffffff'},
 ];
@@ -463,7 +657,41 @@ export const EQ_PRESETS: {id: EqPreset; label: string; bass: number; mid: number
   {id: 'night', label: 'Ночь', bass: -3, mid: 2, treble: -4},
 ];
 
+export function isValidHex(value?: string): value is string {
+  return Boolean(value && /^#[0-9a-fA-F]{6}$/.test(value.trim()));
+}
+
+function hexToRgb(hex: string): [number, number, number] {
+  const clean = hex.replace('#', '');
+  const num = parseInt(clean, 16);
+  return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+}
+
+function rgbToHex(r: number, g: number, b: number): string {
+  const clamp = (n: number) => Math.max(0, Math.min(255, Math.round(n)));
+  return `#${clamp(r).toString(16).padStart(2, '0')}${clamp(g).toString(16).padStart(2, '0')}${clamp(b).toString(16).padStart(2, '0')}`;
+}
+
+function mixHex(a: string, b: string, weightB: number): string {
+  const [ar, ag, ab] = hexToRgb(a);
+  const [br, bg, bb] = hexToRgb(b);
+  return rgbToHex(
+    ar + (br - ar) * weightB,
+    ag + (bg - ag) * weightB,
+    ab + (bb - ab) * weightB,
+  );
+}
+
+function relativeLuminance(hex: string): number {
+  const [r, g, b] = hexToRgb(hex).map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
 export function getStylePreset(id?: StylePresetId): StylePreset | undefined {
+  if (!id || id.startsWith('custom-')) return undefined;
   return STYLE_PRESETS.find((p) => p.id === id);
 }
 
@@ -485,55 +713,127 @@ export function applyThemeToDocument(
   accentId?: AccentId,
   options?: Pick<
     PlayerSettings,
-    | 'liquidGlass'
-    | 'glassTone'
-    | 'glassBlur'
-    | 'glassOpacity'
+    | 'customBgHex'
+    | 'customAccentHex'
     | 'borderRadius'
     | 'uiFont'
-    | 'showAmbientGlow'
+    | 'listDensity'
+    | 'coverShape'
+    | 'cardBorders'
+    | 'animationsEnabled'
   >,
 ): void {
   const root = document.documentElement;
-  const theme = getThemePreset(themeId);
-  const accent = getAccentPreset(accentId);
-  const liquidGlass = Boolean(options?.liquidGlass);
-  const glassTone: GlassTone = options?.glassTone ?? (theme.id === 'ios26' ? 'crystal' : 'dark');
-  const glassBlur = Math.max(6, Math.min(40, Math.round(options?.glassBlur ?? 24)));
-  const glassOpacity = Math.max(18, Math.min(82, Math.round(options?.glassOpacity ?? 34)));
+  const baseTheme = getThemePreset(themeId);
+  const baseAccent = getAccentPreset(accentId);
+
+  const hasCustomBg = isValidHex(options?.customBgHex);
+  const hasCustomAccent = isValidHex(options?.customAccentHex);
+
+  let sidebar = baseTheme.sidebar;
+  let dock = baseTheme.dock;
+  let bar = baseTheme.bar;
+  let canvas = baseTheme.canvas;
+  let surface = baseTheme.surface;
+  let active = baseTheme.active;
+  let card = baseTheme.card;
+  let cardHover = baseTheme.cardHover;
+  let track = baseTheme.track;
+  let isLight = Boolean(baseTheme.isLight);
+
+  if (hasCustomBg && options?.customBgHex) {
+    const hex = options.customBgHex.trim();
+    isLight = relativeLuminance(hex) > 0.45;
+    if (isLight) {
+      canvas = hex;
+      sidebar = mixHex(hex, '#000000', 0.06);
+      dock = mixHex(hex, '#000000', 0.04);
+      bar = mixHex(hex, '#ffffff', 0.55);
+      surface = mixHex(hex, '#000000', 0.05);
+      active = mixHex(hex, '#000000', 0.1);
+      card = mixHex(hex, '#ffffff', 0.65);
+      cardHover = mixHex(hex, '#000000', 0.04);
+      track = mixHex(hex, '#000000', 0.14);
+    } else {
+      canvas = hex;
+      sidebar = mixHex(hex, '#000000', 0.36);
+      dock = mixHex(hex, '#000000', 0.24);
+      bar = mixHex(hex, '#ffffff', 0.04);
+      surface = mixHex(hex, '#ffffff', 0.06);
+      active = mixHex(hex, '#ffffff', 0.11);
+      card = mixHex(hex, '#ffffff', 0.08);
+      cardHover = mixHex(hex, '#ffffff', 0.13);
+      track = mixHex(hex, '#ffffff', 0.18);
+    }
+  }
+
+  let accent = baseAccent.accent;
+  let accentHover = baseAccent.hover;
+  let sky = baseAccent.sky;
+  let soft = baseAccent.soft;
+  let onAccent = baseAccent.onAccent;
+
+  if (hasCustomAccent && options?.customAccentHex) {
+    accent = options.customAccentHex.trim();
+    accentHover = mixHex(accent, '#ffffff', 0.14);
+    sky = isLight ? mixHex(accent, '#000000', 0.18) : mixHex(accent, '#ffffff', 0.38);
+    soft = isLight ? mixHex(accent, '#ffffff', 0.82) : mixHex(accent, canvas, 0.78);
+    onAccent = relativeLuminance(accent) > 0.44 ? '#111111' : '#ffffff';
+  } else if (isLight) {
+    // Keep soft highlight readable on light themes when using a dark accent preset
+    soft = mixHex(accent, '#ffffff', 0.82);
+    sky = mixHex(accent, '#000000', 0.18);
+  }
+
   const borderRadius: BorderRadiusOption = options?.borderRadius ?? 'rounded';
   const uiFont: UiFontOption = options?.uiFont ?? 'manrope';
-  const ambientGlow = options?.showAmbientGlow ?? liquidGlass;
+  const listDensity: ListDensityOption = options?.listDensity ?? 'normal';
+  const coverShape: CoverShapeOption = options?.coverShape ?? 'rounded';
+  const cardBorders: CardBorderOption = options?.cardBorders ?? 'thin';
+  const animationsEnabled = options?.animationsEnabled !== false;
 
-  root.dataset.theme = theme.id;
-  root.dataset.accent = accent.id;
-  root.dataset.glass = liquidGlass ? 'on' : 'off';
-  root.dataset.glassTone = glassTone;
+  root.dataset.theme = hasCustomBg ? 'custom' : baseTheme.id;
+  root.dataset.accent = hasCustomAccent ? 'custom' : baseAccent.id;
+  root.dataset.scheme = isLight ? 'light' : 'dark';
   root.dataset.radius = borderRadius;
   root.dataset.font = uiFont;
-  root.dataset.ambient = ambientGlow ? 'on' : 'off';
+  root.dataset.density = listDensity;
+  root.dataset.covers = coverShape;
+  root.dataset.borders = cardBorders;
+  root.dataset.animations = animationsEnabled ? 'on' : 'off';
 
-  root.style.setProperty('--imbiri-sidebar', theme.sidebar);
-  root.style.setProperty('--imbiri-dock', theme.dock);
-  root.style.setProperty('--imbiri-bar', theme.bar);
-  root.style.setProperty('--imbiri-canvas', theme.canvas);
-  root.style.setProperty('--imbiri-surface', theme.surface);
-  root.style.setProperty('--imbiri-active', theme.active);
-  root.style.setProperty('--imbiri-card', theme.card);
-  root.style.setProperty('--imbiri-card-hover', theme.cardHover);
-  root.style.setProperty('--imbiri-track', theme.track);
+  root.style.setProperty('--imbiri-sidebar', sidebar);
+  root.style.setProperty('--imbiri-dock', dock);
+  root.style.setProperty('--imbiri-bar', bar);
+  root.style.setProperty('--imbiri-canvas', canvas);
+  root.style.setProperty('--imbiri-surface', surface);
+  root.style.setProperty('--imbiri-active', active);
+  root.style.setProperty('--imbiri-card', card);
+  root.style.setProperty('--imbiri-card-hover', cardHover);
+  root.style.setProperty('--imbiri-track', track);
 
-  root.style.setProperty('--imbiri-wp-base', theme.wallpaperBase);
-  root.style.setProperty('--imbiri-wp-a', theme.wallpaperA);
-  root.style.setProperty('--imbiri-wp-b', theme.wallpaperB);
-  root.style.setProperty('--imbiri-wp-c', theme.wallpaperC);
+  root.style.setProperty('--imbiri-accent', accent);
+  root.style.setProperty('--imbiri-accent-hover', accentHover);
+  root.style.setProperty('--imbiri-sky', sky);
+  root.style.setProperty('--imbiri-accent-soft', soft);
+  root.style.setProperty('--imbiri-on-accent', onAccent);
 
-  root.style.setProperty('--imbiri-accent', accent.accent);
-  root.style.setProperty('--imbiri-accent-hover', accent.hover);
-  root.style.setProperty('--imbiri-sky', accent.sky);
-  root.style.setProperty('--imbiri-accent-soft', accent.soft);
-  root.style.setProperty('--imbiri-on-accent', accent.onAccent);
+  // Goose logo dynamic variables
+  root.style.setProperty('--imbiri-goose-bg', isLight ? '#18222e' : sidebar);
+  root.style.setProperty('--imbiri-goose-beak', baseTheme.beak);
 
-  root.style.setProperty('--imbiri-glass-blur', `${glassBlur}px`);
-  root.style.setProperty('--imbiri-glass-alpha', `${glassOpacity}%`);
+  // Ink & border variables for light / sepia vs dark themes
+  if (isLight) {
+    root.style.setProperty('--imbiri-ink', '#181c22');
+    root.style.setProperty('--imbiri-ink-2', '#444c58');
+    root.style.setProperty('--imbiri-ink-muted', '#6a7280');
+    root.style.setProperty('--imbiri-border', 'rgba(20, 26, 36, 0.12)');
+    root.style.setProperty('--imbiri-border-strong', 'rgba(20, 26, 36, 0.28)');
+  } else {
+    root.style.setProperty('--imbiri-ink', '#edf1f5');
+    root.style.setProperty('--imbiri-ink-2', '#a6b2be');
+    root.style.setProperty('--imbiri-ink-muted', '#6d7885');
+    root.style.setProperty('--imbiri-border', 'rgba(255, 255, 255, 0.08)');
+    root.style.setProperty('--imbiri-border-strong', 'rgba(255, 255, 255, 0.2)');
+  }
 }

@@ -17,9 +17,8 @@ import {
   X,
 } from 'lucide-react';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {BrandMark} from './components/BrandMark';
 import {CoverArt} from './components/CoverArt';
-import {LiquidBackdrop} from './components/LiquidBackdrop';
+import {GooseLogo} from './components/GooseLogo';
 import {
   CoverEditorModal,
   PlaylistModal,
@@ -32,7 +31,6 @@ import {NowPlayingPanel} from './components/NowPlayingPanel';
 import {OnlineSearchView} from './components/OnlineSearchView';
 import {PlayerBar} from './components/PlayerBar';
 import {Sidebar} from './components/Sidebar';
-import {SpotifyImportModal, type SpotifyImportPayload} from './components/SpotifyImportModal';
 import {TrackList} from './components/TrackList';
 import {WaveView} from './components/WaveView';
 import {usePWAInstall} from './hooks/usePWAInstall';
@@ -52,9 +50,10 @@ import {
 import {formatTotalDuration, formatTrackCount} from './lib/format';
 import {extractAudioMetadata} from './lib/id3';
 import {fetchLyrics, generateAiLyrics} from './lib/lyricsApi';
-import {fetchWaveBatch} from './lib/musicApi';
+import {fetchWaveBatch, isEligibleWaveTrack, isRussianTrack} from './lib/musicApi';
 import {applyThemeToDocument, getEqGains, getStylePreset} from './lib/theme';
 import type {
+  CustomStylePreset,
   NavView,
   PlayerSettings,
   PlaylistItem,
@@ -80,6 +79,7 @@ const DEFAULT_WAVE_FILTERS: WaveFilters = {
   mood: 'any',
   genre: 'any',
   includeFavorites: true,
+  onlyRussian: false,
 };
 
 const DEFAULT_WAVE_TASTE: WaveTasteProfile = {
@@ -127,17 +127,17 @@ const DEFAULT_SETTINGS: PlayerSettings = {
   stylePreset: 'imbiri',
   theme: 'midnight',
   accent: 'blue',
-  liquidGlass: false,
-  glassTone: 'dark',
-  glassBlur: 24,
-  glassOpacity: 34,
   borderRadius: 'rounded',
   uiFont: 'manrope',
-  showAmbientGlow: false,
+  listDensity: 'normal',
+  coverShape: 'rounded',
+  cardBorders: 'thin',
+  animationsEnabled: true,
+  customPresets: [],
   eqPreset: 'flat',
   autoFetchLyrics: true,
   karaokeAutoScroll: true,
-  compactList: false,
+  disableAiGeneration: false,
 };
 
 function loadSettings(): PlayerSettings {
@@ -209,7 +209,6 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [showKaraoke, setShowKaraoke] = useState(false);
   const [showLyricsSync, setShowLyricsSync] = useState(false);
-  const [showSpotifyImport, setShowSpotifyImport] = useState(false);
   const [sleepEndAt, setSleepEndAt] = useState<number | null>(null);
   const [sleepRemainingSec, setSleepRemainingSec] = useState<number | null>(null);
   const [playlistModalState, setPlaylistModalState] = useState<{
@@ -242,6 +241,7 @@ export default function App() {
   const eqMidRef = useRef<BiquadFilterNode | null>(null);
   const eqTrebleRef = useRef<BiquadFilterNode | null>(null);
   const waveFetchingRef = useRef(false);
+  const waveRequestIdRef = useRef(0);
   const lyricsInFlightRef = useRef<Set<string>>(new Set());
   const [lyricsLoadingId, setLyricsLoadingId] = useState<string | null>(null);
   const [lyricsNotFoundIds, setLyricsNotFoundIds] = useState<Record<string, boolean>>({});
@@ -285,27 +285,29 @@ export default function App() {
     return () => window.removeEventListener('resize', applyScale);
   }, [settings.uiScale]);
 
-  // Apply live surface theme, accent, Liquid Glass, radius, font, and ambient glow
+  // Apply live matte theme, accent, custom HEX colors, density, cover shape, borders, font, and animations
   useEffect(() => {
     applyThemeToDocument(settings.theme, settings.accent, {
-      liquidGlass: settings.liquidGlass,
-      glassTone: settings.glassTone,
-      glassBlur: settings.glassBlur,
-      glassOpacity: settings.glassOpacity,
+      customBgHex: settings.customBgHex,
+      customAccentHex: settings.customAccentHex,
       borderRadius: settings.borderRadius,
       uiFont: settings.uiFont,
-      showAmbientGlow: settings.showAmbientGlow,
+      listDensity: settings.listDensity ?? 'normal',
+      coverShape: settings.coverShape ?? 'rounded',
+      cardBorders: settings.cardBorders ?? 'thin',
+      animationsEnabled: settings.animationsEnabled !== false,
     });
   }, [
     settings.theme,
     settings.accent,
-    settings.liquidGlass,
-    settings.glassTone,
-    settings.glassBlur,
-    settings.glassOpacity,
+    settings.customBgHex,
+    settings.customAccentHex,
     settings.borderRadius,
     settings.uiFont,
-    settings.showAmbientGlow,
+    settings.listDensity,
+    settings.coverShape,
+    settings.cardBorders,
+    settings.animationsEnabled,
   ]);
 
   // Live 3-band Web Audio EQ preset updates
@@ -728,6 +730,13 @@ export default function App() {
         let source: 'lrclib' | 'ai' = 'lrclib';
 
         if (!result || (!result.plainLyrics && !result.syncedLyrics)) {
+          if (settings.disableAiGeneration) {
+            setLyricsNotFoundIds((prev) => ({...prev, [track.id]: true}));
+            if (force) {
+              showToast('Текст для этого трека не найден.');
+            }
+            return;
+          }
           // Not found in LRCLIB — automatically write original lyrics via Gemini AI
           const aiRes = await generateAiLyrics({
             title: track.title,
@@ -766,11 +775,12 @@ export default function App() {
         setLyricsLoadingId((cur) => (cur === track.id ? null : cur));
       }
     },
-    [lyricsNotFoundIds, persistTrackLyrics, showToast],
+    [lyricsNotFoundIds, persistTrackLyrics, settings.disableAiGeneration, showToast],
   );
 
   const handleGenerateAiLyrics = useCallback(
     async (track: TrackItem) => {
+      if (settings.disableAiGeneration) return;
       if (!track || lyricsInFlightRef.current.has(track.id)) return;
       lyricsInFlightRef.current.add(track.id);
       setLyricsLoadingId(track.id);
@@ -793,7 +803,7 @@ export default function App() {
         setLyricsLoadingId((cur) => (cur === track.id ? null : cur));
       }
     },
-    [persistTrackLyrics, showToast],
+    [persistTrackLyrics, settings.disableAiGeneration, showToast],
   );
 
   const handleSaveLyrics = useCallback(
@@ -1013,16 +1023,24 @@ export default function App() {
       filtersToUse: WaveFilters,
       replaceQueue = false,
       startImmediately = false,
+      preserveCurrent = false,
     ) => {
-      if (waveFetchingRef.current) return;
+      if (waveFetchingRef.current && !replaceQueue) return;
+      const reqId = ++waveRequestIdRef.current;
       waveFetchingRef.current = true;
       setWaveLoading(true);
       setWaveError(null);
 
       try {
+        const matchesWave = (t: TrackItem) =>
+          isEligibleWaveTrack(t) && (!filtersToUse.onlyRussian || isRussianTrack(t));
+
         const excludeIds = new Set<string>(
           replaceQueue
-            ? waveTaste.dislikedIds
+            ? [
+                ...waveTaste.dislikedIds,
+                ...(preserveCurrent && currentTrackId ? [currentTrackId] : []),
+              ]
             : [
                 ...waveTaste.dislikedIds,
                 ...waveQueue.map((t) => t.id),
@@ -1030,20 +1048,29 @@ export default function App() {
               ],
         );
 
-        // Eligible favorites from the user's library (offline + saved online tracks)
+        // Eligible favorites from the user's library (strictly 40s–6min + optional Russian filter)
         const eligibleFavorites =
           filtersToUse.includeFavorites !== false
             ? [...favoriteTracks]
-                .filter((t) => !excludeIds.has(t.id) && !waveTaste.dislikedIds.includes(t.id))
+                .filter(
+                  (t) =>
+                    !excludeIds.has(t.id) &&
+                    !waveTaste.dislikedIds.includes(t.id) &&
+                    matchesWave(t),
+                )
                 .sort(() => Math.random() - 0.5)
             : [];
 
         let onlineBatch: TrackItem[] = [];
         try {
-          onlineBatch = await fetchWaveBatch(filtersToUse, waveTaste, excludeIds);
+          const fetched = await fetchWaveBatch(filtersToUse, waveTaste, excludeIds);
+          // Double guard: enforce 40 <= duration <= 360, non-radio/non-preview, and onlyRussian
+          onlineBatch = fetched.filter(matchesWave);
         } catch {
           onlineBatch = [];
         }
+
+        if (reqId !== waveRequestIdRef.current) return;
 
         // Interleave favorites nicely into the wave flow (1 favorite every 3 online tracks)
         const batch: TrackItem[] = [];
@@ -1062,19 +1089,37 @@ export default function App() {
         } else if (onlineBatch.length > 0) {
           batch.push(...onlineBatch);
         } else if (eligibleFavorites.length > 0) {
-          // Graceful offline fallback: keep playing favorites in My Wave!
+          // Graceful offline fallback: keep playing eligible favorites in My Wave
           batch.push(...eligibleFavorites);
+        } else {
+          // Real local library fallback filtered strictly by duration (40s–6min) + onlyRussian
+          const localFallback = [...tracks]
+            .filter(
+              (t) =>
+                !excludeIds.has(t.id) &&
+                !waveTaste.dislikedIds.includes(t.id) &&
+                matchesWave(t),
+            )
+            .sort(() => Math.random() - 0.5);
+          batch.push(...localFallback.slice(0, 20));
         }
 
         if (batch.length === 0) {
-          setWaveError('Не удалось подобрать треки. Попробуйте сменить жанр или настроение.');
+          setWaveError(
+            filtersToUse.onlyRussian
+              ? 'Не удалось найти русские треки длительностью от 40 сек до 6 мин. Попробуйте сменить жанр или настроение.'
+              : 'Не удалось подобрать треки длительностью от 40 сек до 6 мин. Попробуйте сменить жанр или настроение.',
+          );
           return;
         }
         registerStreamTracks(batch.filter((t) => t.source === 'stream'));
 
         if (replaceQueue) {
           setWaveQueue(batch);
-          if (startImmediately) {
+          if (preserveCurrent && currentTrackId) {
+            const nextIds = batch.map((t) => t.id).filter((id) => id !== currentTrackId);
+            setQueueIds([currentTrackId, ...nextIds]);
+          } else if (startImmediately) {
             const first = batch[0];
             setWaveHistory((prev) => [first, ...prev.filter((h) => h.id !== first.id)].slice(0, 40));
             setWaveActive(true);
@@ -1095,13 +1140,17 @@ export default function App() {
           });
         }
       } catch {
-        setWaveError('Нет связи с музыкальным потоком. Проверьте интернет.');
+        if (reqId === waveRequestIdRef.current) {
+          setWaveError('Нет связи с музыкальным потоком. Проверьте интернет.');
+        }
       } finally {
-        waveFetchingRef.current = false;
-        setWaveLoading(false);
+        if (reqId === waveRequestIdRef.current) {
+          waveFetchingRef.current = false;
+          setWaveLoading(false);
+        }
       }
     },
-    [favoriteTracks, registerStreamTracks, waveHistory, waveQueue, waveTaste],
+    [currentTrackId, favoriteTracks, registerStreamTracks, tracks, waveHistory, waveQueue, waveTaste],
   );
 
   const handleStartOrToggleWave = useCallback(() => {
@@ -1276,10 +1325,25 @@ export default function App() {
 
   const handleChangeWaveFilters = useCallback(
     (next: WaveFilters) => {
+      const toggledRussian = Boolean(next.onlyRussian) !== Boolean(waveFilters.onlyRussian);
       setWaveFilters(next);
-      loadMoreWaveTracks(next, true, waveActive);
+      if (toggledRussian) {
+        const keepPlaying = Boolean(waveActive && currentTrackId);
+        loadMoreWaveTracks(next, true, false, keepPlaying);
+        showToast(
+          next.onlyRussian
+            ? keepPlaying
+              ? 'Очередь обновляется: дальше только русские треки.'
+              : 'Включён фильтр: только русские треки.'
+            : keepPlaying
+              ? 'Очередь обновляется: все языки.'
+              : 'Фильтр русских треков выключен.',
+        );
+      } else {
+        loadMoreWaveTracks(next, true, waveActive);
+      }
     },
-    [loadMoreWaveTracks, waveActive],
+    [currentTrackId, loadMoreWaveTracks, showToast, waveActive, waveFilters.onlyRussian],
   );
 
   const handleSeek = useCallback((time: number) => {
@@ -1386,9 +1450,9 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [getActiveAudio, handleSeek, handleToggleMute, handleVolumeChange, settings.muted, settings.volume, togglePlayPause]);
 
-  // Import local audio files into IndexedDB
+  // Import local audio files into IndexedDB (optionally start playback immediately)
   const importFiles = useCallback(
-    async (fileList: FileList | File[]) => {
+    async (fileList: FileList | File[], playImmediately = false) => {
       const files = Array.from(fileList).filter(isAudioFile);
       if (files.length === 0) {
         showToast('Поддерживаются аудиофайлы MP3, WAV, FLAC, OGG, M4A, AAC.');
@@ -1397,7 +1461,8 @@ export default function App() {
 
       setImporting(true);
       const added: TrackItem[] = [];
-      const targetPlaylistId = activeView.kind === 'playlist' ? activeView.playlistId : null;
+      const targetPlaylistId =
+        !playImmediately && activeView.kind === 'playlist' ? activeView.playlistId : null;
 
       try {
         for (const file of files) {
@@ -1423,16 +1488,27 @@ export default function App() {
         }
 
         if (added.length > 0) {
-          setTracks((prev) => [...added.reverse(), ...prev]);
-          setQueueIds((prev) => [...prev, ...added.map((t) => t.id)]);
-          if (!currentTrackId) {
+          const addedIds = added.map((t) => t.id);
+          setTracks((prev) => [...[...added].reverse(), ...prev]);
+          setQueueIds((prev) => {
+            if (playImmediately) {
+              return [...addedIds, ...prev.filter((id) => !addedIds.includes(id))];
+            }
+            return [...prev, ...addedIds];
+          });
+
+          if (playImmediately) {
+            setWaveActive(false);
+            setCurrentTrackId(added[0].id);
+            setIsPlaying(true);
+          } else if (!currentTrackId) {
             setCurrentTrackId(added[0].id);
           }
 
           if (targetPlaylistId) {
             const target = playlists.find((p) => p.id === targetPlaylistId);
             if (target) {
-              const nextIds = [...target.trackIds, ...added.map((t) => t.id)];
+              const nextIds = [...target.trackIds, ...addedIds];
               const updated = await patchPlaylist(targetPlaylistId, {trackIds: nextIds});
               if (updated) {
                 const mapped = mapPlaylistRecord(updated);
@@ -1441,7 +1517,11 @@ export default function App() {
             }
           }
 
-          showToast(`Добавлено: ${formatTrackCount(added.length)}`);
+          showToast(
+            playImmediately
+              ? `Открыт файл: ${added[0].title}`
+              : `Добавлено: ${formatTrackCount(added.length)}`,
+          );
         }
       } catch {
         showToast('Ошибка сохранения файла. Проверьте свободное место на диске.');
@@ -1451,6 +1531,70 @@ export default function App() {
     },
     [activeView, currentTrackId, mapPlaylistRecord, mapTrackRecord, playlists, showToast],
   );
+
+  const importFilesRef = useRef(importFiles);
+  useEffect(() => {
+    importFilesRef.current = importFiles;
+  }, [importFiles]);
+
+  // Open external audio files from OS (PWA File Handling API + Electron IPC/single-instance)
+  useEffect(() => {
+    if (loading) return;
+
+    // 1. PWA window.launchQueue
+    if (window.launchQueue?.setConsumer) {
+      try {
+        window.launchQueue.setConsumer(async (launchParams) => {
+          const handles = launchParams?.files;
+          if (!handles || handles.length === 0) return;
+          const files: File[] = [];
+          for (const handle of handles) {
+            try {
+              const file = await handle.getFile();
+              if (isAudioFile(file)) files.push(file);
+            } catch {
+              // ignore unreadable handle
+            }
+          }
+          if (files.length > 0) {
+            await importFilesRef.current(files, true);
+          }
+        });
+      } catch {
+        // ignore unsupported launchQueue quirks
+      }
+    }
+
+    // 2. Electron desktop (cold start pending files + live second-instance/open-file events)
+    const desktop = window.imbiriDesktop;
+    if (!desktop?.isElectron) return;
+
+    let cancelled = false;
+    const handlePayloads = async (
+      payloads: Array<{name: string; mimeType: string; data: Uint8Array}>,
+    ) => {
+      if (cancelled || !payloads.length) return;
+      const files = payloads
+        .map((item) => {
+          const bytes = new Uint8Array(item.data);
+          return new File([bytes], item.name, {type: item.mimeType || 'audio/mpeg'});
+        })
+        .filter(isAudioFile);
+      if (files.length > 0) {
+        await importFilesRef.current(files, true);
+      }
+    };
+
+    desktop.getPendingAudioFiles?.().then(handlePayloads).catch(() => {});
+    const unsubscribe = desktop.onOpenAudioFiles?.((payloads) => {
+      void handlePayloads(payloads);
+    });
+
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+    };
+  }, [loading]);
 
   // Drag & drop files anywhere on window
   const handleDragEnter = (e: React.DragEvent) => {
@@ -1718,81 +1862,6 @@ export default function App() {
     [ensureStreamSaved, handleToggleTrackInPlaylist, registerStreamTracks],
   );
 
-  const handleImportSpotifyTracks = useCallback(
-    async (payload: SpotifyImportPayload) => {
-      if (payload.items.length === 0) return;
-      const rawTracks = payload.items.map((x) => x.track);
-      registerStreamTracks(rawTracks);
-
-      const savedIds: string[] = [];
-      const playlistGroups = new Map<string, string[]>();
-
-      for (const entry of payload.items) {
-        const saved = await ensureStreamSaved(entry.track, payload.addToFavorites);
-        savedIds.push(saved.id);
-        if (payload.addToFavorites && !saved.favorite) {
-          await patchTrack(saved.id, {favorite: true});
-          setTracks((prev) =>
-            prev.map((t) => (t.id === saved.id ? {...t, favorite: true} : t)),
-          );
-        }
-        if (payload.playlistMode === 'preserve') {
-          const plName = entry.playlistName?.trim() || payload.singlePlaylistName || 'Spotify Плейлист';
-          const list = playlistGroups.get(plName) ?? [];
-          if (!list.includes(saved.id)) list.push(saved.id);
-          playlistGroups.set(plName, list);
-        }
-      }
-
-      if (payload.playlistMode === 'preserve' && playlistGroups.size > 0) {
-        let lastCreated: PlaylistItem | null = null;
-        for (const [name, ids] of playlistGroups.entries()) {
-          const newPl: PlaylistRecord = {
-            id: makeId('pl'),
-            name,
-            description: 'Импортировано из Spotify',
-            trackIds: ids,
-            createdAt: Date.now(),
-            updatedAt: Date.now(),
-            coverPreset: pickPresetForSeed(name),
-            coverBlob: null,
-          };
-          await savePlaylist(newPl);
-          const mappedPl = mapPlaylistRecord(newPl);
-          setPlaylists((prev) => [...prev, mappedPl]);
-          lastCreated = mappedPl;
-        }
-        if (lastCreated) {
-          setActiveView({kind: 'playlist', playlistId: lastCreated.id});
-        }
-      } else if (payload.playlistMode === 'single' && savedIds.length > 0) {
-        const newPlaylist: PlaylistRecord = {
-          id: makeId('pl'),
-          name: payload.singlePlaylistName,
-          description: 'Импортировано из Spotify',
-          trackIds: Array.from(new Set(savedIds)),
-          createdAt: Date.now(),
-          updatedAt: Date.now(),
-          coverPreset: pickPresetForSeed(payload.singlePlaylistName),
-          coverBlob: null,
-        };
-        await savePlaylist(newPlaylist);
-        const mappedPl = mapPlaylistRecord(newPlaylist);
-        setPlaylists((prev) => [...prev, mappedPl]);
-        setActiveView({kind: 'playlist', playlistId: mappedPl.id});
-      } else if (payload.addToFavorites) {
-        setActiveView({kind: 'favorites'});
-      }
-
-      showToast(
-        `Перенесено из Spotify: ${savedIds.length}${
-          payload.addToFavorites ? ' (добавлено в Избранное)' : ''
-        }`,
-      );
-    },
-    [ensureStreamSaved, mapPlaylistRecord, registerStreamTracks, showToast],
-  );
-
   const handleMoveTrackInPlaylist = useCallback(
     async (playlistId: string, index: number, direction: -1 | 1) => {
       const target = playlists.find((p) => p.id === playlistId);
@@ -1882,9 +1951,6 @@ export default function App() {
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
-      {/* Sculpted fluid wallpaper shown behind translucent Liquid Glass islands */}
-      <LiquidBackdrop />
-
       {/* CORS-safe audio engine (local blobs + Audius) wired to Web Audio analyser */}
       <audio
         ref={audioRef}
@@ -2005,8 +2071,8 @@ export default function App() {
         }}
       />
 
-      {/* Top Windows-style title bar matching #07101b */}
-      <header className="imbiri-glass-topbar h-12 shrink-0 bg-[#07101b] border-b border-white/[0.06] px-3 sm:px-4 flex items-center justify-between gap-3 sm:gap-6 select-none">
+      {/* Top Windows-style title bar */}
+      <header className="h-12 shrink-0 bg-[#07101b] border-b border-white/[0.06] px-3 sm:px-4 flex items-center justify-between gap-3 sm:gap-6 select-none">
         {/* Left: menu button + brand wordmark */}
         <div className="flex items-center gap-2.5 shrink-0 min-w-0">
           <button
@@ -2023,12 +2089,9 @@ export default function App() {
             onClick={() => setActiveView({kind: 'home'})}
             className="flex items-center gap-2 cursor-pointer shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1c85e2] rounded-md pr-1"
           >
-            <BrandMark
-              presetId={settings.stylePreset ?? 'imbiri'}
-              className="w-6 h-6 shrink-0"
-            />
+            <GooseLogo className="w-6 h-6 shrink-0" />
             <span className="text-[15px] font-bold tracking-tight text-[#edf1f5] whitespace-nowrap">
-              {getStylePreset(settings.stylePreset)?.brandLabel ?? 'Imbiri'}
+              Imbiri
             </span>
           </button>
 
@@ -2100,7 +2163,7 @@ export default function App() {
       </header>
 
       {/* Main workspace row */}
-      <div className="imbiri-workspace-row flex-1 flex min-h-0 overflow-hidden relative z-10">
+      <div className="flex-1 flex min-h-0 overflow-hidden relative z-10">
         <Sidebar
           activeView={activeView}
           onSelectView={(v) => {
@@ -2114,8 +2177,6 @@ export default function App() {
           storageUsedBytes={storageUsedBytes}
           storageQuotaBytes={storageQuotaBytes}
           onOpenCreatePlaylist={() => setPlaylistModalState({mode: 'create'})}
-          onImportFiles={() => fileInputRef.current?.click()}
-          onOpenSpotifyImport={() => setShowSpotifyImport(true)}
           onOpenSettings={() => setShowSettings(true)}
           canInstallPwa={isInstallable}
           onInstallPwa={() => {
@@ -2125,8 +2186,8 @@ export default function App() {
           onCloseMobile={() => setMobileMenuOpen(false)}
         />
 
-        {/* Scrollable canvas matching #151d23 */}
-        <main className="imbiri-glass-canvas flex-1 min-w-0 bg-[#151d23] overflow-y-auto">
+        {/* Scrollable matte canvas */}
+        <main className="flex-1 min-w-0 bg-[#151d23] overflow-y-auto">
           <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-7">
             {loading ? (
               <div className="space-y-4 py-8">
@@ -2187,13 +2248,7 @@ export default function App() {
             ) : activeView.kind === 'home' ? (
               <>
                 {/* Моя волна compact hero card matching Imbiri palette */}
-                <section
-                  className="imbiri-hero-banner rounded-xl border border-white/[0.06] px-5 py-5 sm:px-6 sm:py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                  style={{
-                    background:
-                      'linear-gradient(125deg, #0b1721 0%, #12283e 62%, #173857 100%)',
-                  }}
-                >
+                <section className="imbiri-hero-banner imbiri-card-frame rounded-xl border border-white/[0.06] px-5 py-5 sm:px-6 sm:py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <Radio className="w-5 h-5 text-[#7cd9fc] shrink-0" />
@@ -2251,7 +2306,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setActiveView({kind: 'discover'})}
-                      className="flex flex-col items-center justify-center gap-2 p-4 rounded-lg bg-[#20262d] hover:bg-[#262d36] border border-white/[0.04] transition-colors cursor-pointer"
+                      className="imbiri-card-frame flex flex-col items-center justify-center gap-2 p-4 rounded-lg bg-[#20262d] hover:bg-[#262d36] border border-white/[0.04] transition-colors cursor-pointer"
                     >
                       <Search className="w-7 h-7 text-[#7cd9fc]" />
                       <span className="text-[13px] font-medium text-[#edf1f5]">Поиск онлайн</span>
@@ -2260,7 +2315,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setActiveView({kind: 'all'})}
-                      className="flex flex-col items-center justify-center gap-2 p-4 rounded-lg bg-[#20262d] hover:bg-[#262d36] border border-white/[0.04] transition-colors cursor-pointer"
+                      className="imbiri-card-frame flex flex-col items-center justify-center gap-2 p-4 rounded-lg bg-[#20262d] hover:bg-[#262d36] border border-white/[0.04] transition-colors cursor-pointer"
                     >
                       <Music className="w-7 h-7 text-[#7ce0cf]" />
                       <span className="text-[13px] font-medium text-[#edf1f5]">Все треки</span>
@@ -2269,7 +2324,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setActiveView({kind: 'favorites'})}
-                      className="flex flex-col items-center justify-center gap-2 p-4 rounded-lg bg-[#20262d] hover:bg-[#262d36] border border-white/[0.04] transition-colors cursor-pointer"
+                      className="imbiri-card-frame flex flex-col items-center justify-center gap-2 p-4 rounded-lg bg-[#20262d] hover:bg-[#262d36] border border-white/[0.04] transition-colors cursor-pointer"
                     >
                       <Heart className="w-7 h-7 text-[#e3a1a8]" />
                       <span className="text-[13px] font-medium text-[#edf1f5]">Избранное</span>
@@ -2278,7 +2333,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setPlaylistModalState({mode: 'create'})}
-                      className="flex flex-col items-center justify-center gap-2 p-4 rounded-lg bg-[#20262d] hover:bg-[#262d36] border border-white/[0.04] transition-colors cursor-pointer"
+                      className="imbiri-card-frame flex flex-col items-center justify-center gap-2 p-4 rounded-lg bg-[#20262d] hover:bg-[#262d36] border border-white/[0.04] transition-colors cursor-pointer"
                     >
                       <Plus className="w-7 h-7 text-[#1c85e2]" />
                       <span className="text-[13px] font-medium text-[#edf1f5]">Новый плейлист</span>
@@ -2287,7 +2342,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="col-span-2 sm:col-span-1 flex flex-col items-center justify-center gap-2 p-4 rounded-lg bg-[#20262d] hover:bg-[#262d36] border border-white/[0.04] transition-colors cursor-pointer"
+                      className="imbiri-card-frame col-span-2 sm:col-span-1 flex flex-col items-center justify-center gap-2 p-4 rounded-lg bg-[#20262d] hover:bg-[#262d36] border border-white/[0.04] transition-colors cursor-pointer"
                     >
                       <Upload className="w-7 h-7 text-[#f0b878]" />
                       <span className="text-[13px] font-medium text-[#edf1f5]">Загрузить</span>
@@ -2309,7 +2364,7 @@ export default function App() {
                   </div>
 
                   {playlists.length === 0 ? (
-                    <div className="p-5 rounded-lg bg-[#20262d]/65 border border-white/[0.05] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="imbiri-card-frame p-5 rounded-lg bg-[#20262d]/65 border border-white/[0.05] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
                         <p className="text-[13px] font-medium text-[#edf1f5]">Плейлистов пока нет</p>
                         <p className="text-[12px] text-[#a6b2be] mt-0.5">
@@ -2337,7 +2392,7 @@ export default function App() {
                           <div
                             key={pl.id}
                             onClick={() => setActiveView({kind: 'playlist', playlistId: pl.id})}
-                            className="group flex items-center gap-3.5 p-3.5 rounded-lg bg-[#20262d] hover:bg-[#262d36] border border-white/[0.04] transition-colors cursor-pointer"
+                            className="imbiri-card-frame group flex items-center gap-3.5 p-3.5 rounded-lg bg-[#20262d] hover:bg-[#262d36] border border-white/[0.04] transition-colors cursor-pointer"
                           >
                             <CoverArt
                               src={pl.coverUrl}
@@ -2394,7 +2449,7 @@ export default function App() {
                     currentTrackId={currentTrackId}
                     isPlaying={isPlaying}
                     playlists={playlists}
-                    compact={Boolean(settings.compactList)}
+                    density={settings.listDensity ?? 'normal'}
                     onPlayTrack={(id) => playTrack(id, displayedTracks.map((t) => t.id))}
                     onTogglePlayPause={togglePlayPause}
                     onToggleFavorite={handleToggleFavorite}
@@ -2519,7 +2574,7 @@ export default function App() {
                   currentTrackId={currentTrackId}
                   isPlaying={isPlaying}
                   playlists={playlists}
-                  compact={Boolean(settings.compactList)}
+                  density={settings.listDensity ?? 'normal'}
                   playlistContextId={activePlaylist.id}
                   onPlayTrack={(id) => playTrack(id, displayedTracks.map((t) => t.id))}
                   onTogglePlayPause={togglePlayPause}
@@ -2586,7 +2641,7 @@ export default function App() {
                   currentTrackId={currentTrackId}
                   isPlaying={isPlaying}
                   playlists={playlists}
-                  compact={Boolean(settings.compactList)}
+                  density={settings.listDensity ?? 'normal'}
                   sortField={
                     activeView.kind === 'all' || activeView.kind === 'favorites'
                       ? sortField
@@ -2652,9 +2707,12 @@ export default function App() {
               lyricsLoading={Boolean(currentTrack && lyricsLoadingId === currentTrack.id)}
               lyricsNotFound={Boolean(currentTrack && lyricsNotFoundIds[currentTrack.id])}
               defaultAutoScroll={settings.karaokeAutoScroll !== false}
+              aiDisabled={Boolean(settings.disableAiGeneration)}
               onSeek={handleSeek}
               onFetchLyrics={handleFetchLyrics}
-              onGenerateAiLyrics={handleGenerateAiLyrics}
+              onGenerateAiLyrics={
+                settings.disableAiGeneration ? undefined : handleGenerateAiLyrics
+              }
               onSaveLyrics={handleSaveLyrics}
               onSaveLyricsOffset={handleSaveLyricsOffset}
               onOpenLyricsSync={() => setShowLyricsSync(true)}
@@ -2691,9 +2749,12 @@ export default function App() {
               lyricsLoading={Boolean(currentTrack && lyricsLoadingId === currentTrack.id)}
               lyricsNotFound={Boolean(currentTrack && lyricsNotFoundIds[currentTrack.id])}
               defaultAutoScroll={settings.karaokeAutoScroll !== false}
+              aiDisabled={Boolean(settings.disableAiGeneration)}
               onSeek={handleSeek}
               onFetchLyrics={handleFetchLyrics}
-              onGenerateAiLyrics={handleGenerateAiLyrics}
+              onGenerateAiLyrics={
+                settings.disableAiGeneration ? undefined : handleGenerateAiLyrics
+              }
               onSaveLyrics={handleSaveLyrics}
               onSaveLyricsOffset={handleSaveLyricsOffset}
               onOpenLyricsSync={() => setShowLyricsSync(true)}
@@ -2740,11 +2801,13 @@ export default function App() {
           }))
         }
         onOpenKaraoke={() => setShowKaraoke(true)}
+        queueActive={activeView.kind === 'queue'}
+        onOpenQueue={() => setActiveView({kind: 'queue'})}
       />
 
       {/* Drag & drop overlay */}
       {dragActive && (
-        <div className="fixed inset-0 z-50 bg-[#041118]/84 backdrop-blur-[2px] flex items-center justify-center p-6 pointer-events-none">
+        <div className="fixed inset-0 z-50 bg-[#041118]/92 flex items-center justify-center p-6 pointer-events-none">
           <div className="w-full max-w-md rounded-xl border-2 border-dashed border-[#1c85e2] bg-[#131a24] p-8 text-center">
             <Upload className="w-10 h-10 text-[#7cd9fc] mx-auto mb-3" />
             <p className="text-[16px] font-semibold text-[#edf1f5]">
@@ -2816,66 +2879,114 @@ export default function App() {
               stylePreset: preset.id,
               theme: preset.theme,
               accent: preset.accent,
+              customBgHex: undefined,
+              customAccentHex: undefined,
               borderRadius: preset.borderRadius,
-              compactList: preset.compactList,
-              liquidGlass: preset.liquidGlass,
-              glassTone: preset.glassTone,
-              glassBlur: preset.glassBlur,
-              glassOpacity: preset.glassOpacity,
-              showAmbientGlow: preset.showAmbientGlow,
+              listDensity: preset.listDensity,
+              coverShape: preset.coverShape,
+              cardBorders: preset.cardBorders,
             }));
             showToast(`Применён стиль «${preset.label}»`);
           }}
+          customPresets={settings.customPresets ?? []}
+          onSaveCustomPreset={(name) => {
+            const id: CustomStylePreset['id'] = `custom-${Date.now()}`;
+            const nextPreset: CustomStylePreset = {
+              id,
+              name,
+              theme: settings.theme ?? 'midnight',
+              accent: settings.accent ?? 'blue',
+              customBgHex: settings.customBgHex,
+              customAccentHex: settings.customAccentHex,
+              borderRadius: settings.borderRadius ?? 'rounded',
+              listDensity: settings.listDensity ?? 'normal',
+              coverShape: settings.coverShape ?? 'rounded',
+              cardBorders: settings.cardBorders ?? 'thin',
+              uiFont: settings.uiFont ?? 'manrope',
+              animationsEnabled: settings.animationsEnabled !== false,
+            };
+            setSettings((prev) => ({
+              ...prev,
+              customPresets: [...(prev.customPresets ?? []), nextPreset],
+            }));
+            showToast(`Пресет «${name}» сохранён`);
+          }}
+          onDeleteCustomPreset={(id) => {
+            setSettings((prev) => ({
+              ...prev,
+              customPresets: (prev.customPresets ?? []).filter((p) => p.id !== id),
+            }));
+            showToast('Пресет удалён');
+          }}
+          onApplyCustomPreset={(preset) => {
+            setSettings((prev) => ({
+              ...prev,
+              stylePreset: undefined,
+              theme: preset.theme,
+              accent: preset.accent,
+              customBgHex: preset.customBgHex,
+              customAccentHex: preset.customAccentHex,
+              borderRadius: preset.borderRadius,
+              listDensity: preset.listDensity,
+              coverShape: preset.coverShape,
+              cardBorders: preset.cardBorders,
+              uiFont: preset.uiFont,
+              animationsEnabled: preset.animationsEnabled,
+            }));
+            showToast(`Применён пресет «${preset.name}»`);
+          }}
           theme={settings.theme ?? 'midnight'}
           onChangeTheme={(theme) =>
-            setSettings((prev) => ({...prev, theme}))
+            setSettings((prev) => ({...prev, theme, customBgHex: undefined}))
           }
           accent={settings.accent ?? 'blue'}
           onChangeAccent={(accent) =>
-            setSettings((prev) => ({...prev, accent}))
+            setSettings((prev) => ({...prev, accent, customAccentHex: undefined}))
           }
-          liquidGlass={Boolean(settings.liquidGlass)}
-          onChangeLiquidGlass={(liquidGlass) =>
-            setSettings((prev) => ({
-              ...prev,
-              liquidGlass,
-              showAmbientGlow: liquidGlass ? true : prev.showAmbientGlow,
-            }))
+          customBgHex={settings.customBgHex}
+          onChangeCustomBgHex={(customBgHex) =>
+            setSettings((prev) => ({...prev, customBgHex}))
           }
-          glassTone={settings.glassTone ?? 'dark'}
-          onChangeGlassTone={(glassTone) =>
-            setSettings((prev) => ({...prev, glassTone}))
-          }
-          glassBlur={settings.glassBlur ?? 24}
-          onChangeGlassBlur={(glassBlur) => setSettings((prev) => ({...prev, glassBlur}))}
-          glassOpacity={settings.glassOpacity ?? 34}
-          onChangeGlassOpacity={(glassOpacity) =>
-            setSettings((prev) => ({...prev, glassOpacity}))
-          }
-          showAmbientGlow={Boolean(settings.showAmbientGlow ?? settings.liquidGlass)}
-          onChangeShowAmbientGlow={(showAmbientGlow) =>
-            setSettings((prev) => ({...prev, showAmbientGlow}))
+          customAccentHex={settings.customAccentHex}
+          onChangeCustomAccentHex={(customAccentHex) =>
+            setSettings((prev) => ({...prev, customAccentHex}))
           }
           borderRadius={settings.borderRadius ?? 'rounded'}
           onChangeBorderRadius={(borderRadius) =>
             setSettings((prev) => ({...prev, borderRadius}))
           }
+          listDensity={settings.listDensity ?? 'normal'}
+          onChangeListDensity={(listDensity) =>
+            setSettings((prev) => ({...prev, listDensity}))
+          }
+          coverShape={settings.coverShape ?? 'rounded'}
+          onChangeCoverShape={(coverShape) =>
+            setSettings((prev) => ({...prev, coverShape}))
+          }
+          cardBorders={settings.cardBorders ?? 'thin'}
+          onChangeCardBorders={(cardBorders) =>
+            setSettings((prev) => ({...prev, cardBorders}))
+          }
           uiFont={settings.uiFont ?? 'manrope'}
           onChangeUiFont={(uiFont) => setSettings((prev) => ({...prev, uiFont}))}
+          animationsEnabled={settings.animationsEnabled !== false}
+          onChangeAnimationsEnabled={(animationsEnabled) =>
+            setSettings((prev) => ({...prev, animationsEnabled}))
+          }
           onResetAppearance={() => {
             setSettings((prev) => ({
               ...prev,
               stylePreset: 'imbiri',
               theme: 'midnight',
               accent: 'blue',
-              liquidGlass: false,
-              glassTone: 'dark',
-              glassBlur: 24,
-              glassOpacity: 34,
+              customBgHex: undefined,
+              customAccentHex: undefined,
               borderRadius: 'rounded',
+              listDensity: 'normal',
+              coverShape: 'rounded',
+              cardBorders: 'thin',
               uiFont: 'manrope',
-              showAmbientGlow: false,
-              compactList: false,
+              animationsEnabled: true,
               uiScale: 'auto',
             }));
             showToast('Оформление сброшено к стандарту Imbiri');
@@ -2890,10 +3001,15 @@ export default function App() {
           onChangeKaraokeAutoScroll={(karaokeAutoScroll) =>
             setSettings((prev) => ({...prev, karaokeAutoScroll}))
           }
-          compactList={Boolean(settings.compactList)}
-          onChangeCompactList={(compactList) =>
-            setSettings((prev) => ({...prev, compactList}))
-          }
+          disableAiGeneration={Boolean(settings.disableAiGeneration)}
+          onChangeDisableAiGeneration={(disableAiGeneration) => {
+            setSettings((prev) => ({...prev, disableAiGeneration}));
+            showToast(
+              disableAiGeneration
+                ? 'Генерация AI отключена — только реальные треки и база LRCLIB.'
+                : 'Генерация AI снова включена.',
+            );
+          }}
           sleepRemainingSec={sleepRemainingSec}
           onSetSleepTimer={(minutes) => {
             if (minutes === null) {
@@ -2913,13 +3029,6 @@ export default function App() {
         />
       )}
 
-      <SpotifyImportModal
-        open={showSpotifyImport}
-        onClose={() => setShowSpotifyImport(false)}
-        onPreviewTrack={(t) => playStreamTrack(t, [t], false)}
-        onImportSelected={handleImportSpotifyTracks}
-      />
-
       <KaraokeOverlay
         open={showKaraoke}
         track={currentTrack}
@@ -2930,6 +3039,7 @@ export default function App() {
         lyricsLoading={Boolean(currentTrack && lyricsLoadingId === currentTrack.id)}
         lyricsNotFound={Boolean(currentTrack && lyricsNotFoundIds[currentTrack.id])}
         defaultAutoScroll={settings.karaokeAutoScroll !== false}
+        aiDisabled={Boolean(settings.disableAiGeneration)}
         onClose={() => setShowKaraoke(false)}
         onTogglePlayPause={togglePlayPause}
         onPrev={handlePrev}
@@ -2937,7 +3047,9 @@ export default function App() {
         onSeek={handleSeek}
         onToggleFavorite={handleToggleFavorite}
         onFetchLyrics={handleFetchLyrics}
-        onGenerateAiLyrics={handleGenerateAiLyrics}
+        onGenerateAiLyrics={
+          settings.disableAiGeneration ? undefined : handleGenerateAiLyrics
+        }
         onSaveLyricsOffset={handleSaveLyricsOffset}
         onOpenLyricsSync={() => setShowLyricsSync(true)}
       />

@@ -411,6 +411,40 @@ export function WaveView({
               </div>
             )}
           </div>
+
+          {/* Only Russian tracks quick toggle right next to wave controls */}
+          <div className="mt-4 flex items-center justify-center">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={Boolean(filters.onlyRussian)}
+              onClick={() =>
+                onChangeFilters({
+                  ...filters,
+                  onlyRussian: !filters.onlyRussian,
+                })
+              }
+              className={`h-8 px-3 inline-flex items-center gap-2.5 rounded-full border text-[12px] font-medium transition-colors cursor-pointer ${
+                filters.onlyRussian
+                  ? 'bg-[#12283e] border-[#1c85e2]/55 text-[#edf1f5]'
+                  : 'bg-[#1a222c] border-white/[0.06] text-[#a6b2be] hover:text-[#edf1f5] hover:bg-[#262d36]'
+              }`}
+            >
+              <span>Только русские треки</span>
+              <span
+                aria-hidden="true"
+                className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full p-0.5 transition-colors ${
+                  filters.onlyRussian ? 'bg-[#1c85e2]' : 'bg-[#2e333a]'
+                }`}
+              >
+                <span
+                  className={`inline-block h-3 w-3 rounded-full bg-white shadow transition-transform ${
+                    filters.onlyRussian ? 'translate-x-3' : 'translate-x-0'
+                  }`}
+                />
+              </span>
+            </button>
+          </div>
         </div>
       </section>
 

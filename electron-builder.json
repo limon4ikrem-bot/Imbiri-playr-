@@ -14,6 +14,14 @@
     "build/icon.ico",
     "package.json"
   ],
+  "fileAssociations": [
+    {
+      "ext": ["mp3", "wav", "flac", "ogg", "m4a"],
+      "name": "Аудиофайл Imbiri",
+      "role": "Viewer",
+      "icon": "build/icon.ico"
+    }
+  ],
   "win": {
     "icon": "build/icon.ico",
     "target": [

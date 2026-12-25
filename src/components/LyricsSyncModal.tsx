@@ -124,7 +124,7 @@ export function LyricsSyncModal({
       role="dialog"
       aria-modal="true"
       aria-label="Синхронизация текста с песней"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#041118]/85 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#041118]/88"
       onClick={onClose}
     >
       <div

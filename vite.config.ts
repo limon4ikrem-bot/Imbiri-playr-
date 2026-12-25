@@ -28,6 +28,22 @@ export default defineConfig(() => {
           display: 'standalone',
           start_url: '/',
           scope: '/',
+          launch_handler: {
+            client_mode: 'focus-existing',
+          },
+          file_handlers: [
+            {
+              action: '/',
+              accept: {
+                'audio/mpeg': ['.mp3'],
+                'audio/wav': ['.wav'],
+                'audio/flac': ['.flac'],
+                'audio/ogg': ['.ogg'],
+                'audio/mp4': ['.m4a'],
+                'audio/aac': ['.aac'],
+              },
+            },
+          ],
           icons: [
             {
               src: '/pwa-192x192.png',

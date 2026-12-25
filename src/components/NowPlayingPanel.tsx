@@ -33,6 +33,7 @@ interface NowPlayingPanelProps {
   lyricsLoading: boolean;
   lyricsNotFound: boolean;
   defaultAutoScroll: boolean;
+  aiDisabled?: boolean;
   onSeek: (time: number) => void;
   onFetchLyrics: (track: TrackItem, force?: boolean) => void;
   onGenerateAiLyrics?: (track: TrackItem) => void;
@@ -59,6 +60,7 @@ export function NowPlayingPanel({
   lyricsLoading,
   lyricsNotFound,
   defaultAutoScroll,
+  aiDisabled = false,
   onSeek,
   onFetchLyrics,
   onGenerateAiLyrics,
@@ -253,7 +255,7 @@ export function NowPlayingPanel({
   const hasLyrics = Boolean(track?.syncedLyrics || track?.lyrics);
 
   return (
-    <aside className="imbiri-glass-panel flex flex-col h-full w-full sm:w-80 bg-[#07101b] border-l border-white/[0.06] shrink-0 overflow-hidden">
+    <aside className="flex flex-col h-full w-full sm:w-80 bg-[#07101b] border-l border-white/[0.06] shrink-0 overflow-hidden">
       <div className="flex items-center justify-between gap-2 px-3 py-2.5 border-b border-white/[0.06] shrink-0">
         <div className="flex items-center gap-1 p-0.5 rounded-md bg-[#131a24]">
           <button
@@ -449,7 +451,9 @@ export function NowPlayingPanel({
             ) : lyricsLoading ? (
               <div className="py-12 flex flex-col items-center gap-2 text-center">
                 <Loader2 className="w-5 h-5 animate-spin text-[#7cd9fc]" />
-                <p className="text-[12px] text-[#a6b2be]">Ищем текст (если нет — напишет ИИ)…</p>
+                <p className="text-[12px] text-[#a6b2be]">
+                  {aiDisabled ? 'Ищем текст…' : 'Ищем текст (если нет — напишет ИИ)…'}
+                </p>
               </div>
             ) : syncedLines.length > 0 ? (
               <div className="space-y-2 py-8">
@@ -513,7 +517,9 @@ export function NowPlayingPanel({
                   {lyricsNotFound ? 'Текст пока не найден' : 'Текст ещё не загружен'}
                 </p>
                 <p className="text-[12px] text-[#6d7885]">
-                  Сначала ищем в открытой базе LRCLIB. Если текста нет — ИИ автоматически напишет оригинальные строки под настроение трека.
+                  {aiDisabled
+                    ? 'Ищем текст в открытой базе LRCLIB. При желании его можно добавить вручную.'
+                    : 'Сначала ищем в открытой базе LRCLIB. Если текста нет — ИИ автоматически напишет оригинальные строки под настроение трека.'}
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                   <button

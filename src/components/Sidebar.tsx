@@ -1,5 +1,4 @@
 import {
-  CloudDownload,
   Download,
   Heart,
   Home,
@@ -9,12 +8,12 @@ import {
   Radio,
   Search,
   Settings,
-  Upload,
   X,
 } from 'lucide-react';
 import {formatBytes} from '../lib/format';
 import type {NavView, PlaylistItem} from '../types';
 import {CoverArt} from './CoverArt';
+import {GooseLogo} from './GooseLogo';
 
 interface SidebarProps {
   activeView: NavView;
@@ -26,8 +25,6 @@ interface SidebarProps {
   storageUsedBytes: number;
   storageQuotaBytes: number;
   onOpenCreatePlaylist: () => void;
-  onImportFiles: () => void;
-  onOpenSpotifyImport: () => void;
   onOpenSettings: () => void;
   canInstallPwa: boolean;
   onInstallPwa: () => void;
@@ -53,8 +50,6 @@ export function Sidebar({
   storageUsedBytes,
   storageQuotaBytes,
   onOpenCreatePlaylist,
-  onImportFiles,
-  onOpenSpotifyImport,
   onOpenSettings,
   canInstallPwa,
   onInstallPwa,
@@ -79,10 +74,13 @@ export function Sidebar({
   };
 
   const sidebarContent = (
-    <aside className="imbiri-glass-sidebar flex flex-col h-full w-60 bg-[#041118] border-r border-white/[0.06] select-none">
-      {/* Mobile close button */}
+    <aside className="flex flex-col h-full w-60 bg-[#041118] border-r border-white/[0.06] select-none">
+      {/* Mobile close button with GooseLogo */}
       <div className="flex items-center justify-between px-3 pt-2.5 pb-1 lg:hidden">
-        <span className="text-[13px] font-semibold text-[#edf1f5]">Навигация</span>
+        <div className="flex items-center gap-2 min-w-0">
+          <GooseLogo className="w-6 h-6" />
+          <span className="text-[13px] font-semibold text-[#edf1f5] truncate">Imbiri</span>
+        </div>
         <button
           type="button"
           onClick={onCloseMobile}
@@ -152,18 +150,6 @@ export function Sidebar({
             <span className="flex-1 text-left truncate">Очередь</span>
             <span className="text-[11px] font-mono tabular-nums text-[#6d7885]">{queueCount}</span>
           </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              onOpenSpotifyImport();
-              onCloseMobile();
-            }}
-            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-[13px] font-medium text-[#a6b2be] hover:bg-[#131a24] hover:text-[#edf1f5] transition-colors duration-150 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1c85e2]"
-          >
-            <CloudDownload className="w-4 h-4 shrink-0 text-[#7cd9fc]" />
-            <span className="truncate">Из Spotify</span>
-          </button>
         </nav>
 
         {/* Playlists section */}
@@ -227,60 +213,49 @@ export function Sidebar({
         </div>
       </div>
 
-      {/* Bottom local storage bar + utility actions */}
-      <div className="px-2.5 pt-2.5 pb-2.5 border-t border-white/[0.06] space-y-2.5">
-        <div className="px-1.5">
-          <div className="flex items-center justify-between text-[11px] text-[#a6b2be] mb-1.5">
-            <span>Медиатека</span>
-            <span className="font-mono tabular-nums text-[#6d7885]">
+      {/* Compact bottom Media Library row with Settings icon */}
+      <div className="px-3 py-2.5 border-t border-white/[0.06] space-y-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0 flex-1 flex items-baseline gap-2">
+            <span className="text-[12px] font-medium text-[#a6b2be] truncate">Медиатека</span>
+            <span className="font-mono tabular-nums text-[11px] text-[#6d7885] shrink-0">
               {formatBytes(storageUsedBytes)}
             </span>
           </div>
-          <div className="h-1 w-full rounded-full bg-[#2e333a] overflow-hidden">
-            <div
-              className="h-full rounded-full bg-[#1c85e2] transition-transform duration-200 origin-left"
-              style={{transform: `scaleX(${usedPercent / 100})`}}
-            />
+
+          <div className="flex items-center gap-0.5 shrink-0">
+            {canInstallPwa && (
+              <button
+                type="button"
+                onClick={onInstallPwa}
+                title="Установить Imbiri на компьютер"
+                aria-label="Установить приложение"
+                className="h-7 w-7 flex items-center justify-center rounded-md text-[#7cd9fc] hover:bg-[#1d2530] transition-colors cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                onOpenSettings();
+                onCloseMobile();
+              }}
+              title="Настройки"
+              aria-label="Настройки"
+              className="h-7 w-7 flex items-center justify-center rounded-md text-[#a6b2be] hover:text-[#edf1f5] hover:bg-[#1d2530] transition-colors cursor-pointer"
+            >
+              <Settings className="w-4 h-4" />
+            </button>
           </div>
         </div>
 
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => {
-              onImportFiles();
-              onCloseMobile();
-            }}
-            className="flex-1 h-8 px-2.5 flex items-center justify-center gap-1.5 rounded-md bg-[#12283e] hover:bg-[#193855] text-[#edf1f5] text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <Upload className="w-3.5 h-3.5 text-[#7cd9fc]" />
-            <span>Добавить</span>
-          </button>
-
-          {canInstallPwa && (
-            <button
-              type="button"
-              onClick={onInstallPwa}
-              title="Установить Imbiri на компьютер"
-              aria-label="Установить приложение"
-              className="h-8 w-8 flex items-center justify-center rounded-md text-[#7cd9fc] hover:bg-[#1d2530] transition-colors cursor-pointer shrink-0"
-            >
-              <Download className="w-4 h-4" />
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => {
-              onOpenSettings();
-              onCloseMobile();
-            }}
-            title="Настройки и масштаб"
-            aria-label="Настройки"
-            className="h-8 w-8 flex items-center justify-center rounded-md text-[#a6b2be] hover:text-[#edf1f5] hover:bg-[#1d2530] transition-colors cursor-pointer shrink-0"
-          >
-            <Settings className="w-4 h-4" />
-          </button>
+        <div className="h-1 w-full rounded-full bg-[#2e333a] overflow-hidden">
+          <div
+            className="h-full rounded-full bg-[#1c85e2] transition-transform duration-200 origin-left"
+            style={{transform: `scaleX(${usedPercent / 100})`}}
+          />
         </div>
       </div>
     </aside>
@@ -295,7 +270,7 @@ export function Sidebar({
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-[#041118]/70 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-[#041118]/80"
             onClick={onCloseMobile}
             aria-hidden="true"
           />

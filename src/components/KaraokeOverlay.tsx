@@ -29,6 +29,7 @@ interface KaraokeOverlayProps {
   lyricsLoading: boolean;
   lyricsNotFound: boolean;
   defaultAutoScroll: boolean;
+  aiDisabled?: boolean;
   onClose: () => void;
   onTogglePlayPause: () => void;
   onPrev: () => void;
@@ -51,6 +52,7 @@ export function KaraokeOverlay({
   lyricsLoading,
   lyricsNotFound,
   defaultAutoScroll,
+  aiDisabled = false,
   onClose,
   onTogglePlayPause,
   onPrev,
@@ -298,7 +300,9 @@ export function KaraokeOverlay({
           {lyricsLoading ? (
             <div className="py-24 flex flex-col items-center gap-3 text-center">
               <Loader2 className="w-7 h-7 animate-spin text-[#7cd9fc]" />
-              <p className="text-[14px] text-[#a6b2be]">Ищем текст (если нет — напишет ИИ)…</p>
+              <p className="text-[14px] text-[#a6b2be]">
+                {aiDisabled ? 'Ищем текст…' : 'Ищем текст (если нет — напишет ИИ)…'}
+              </p>
             </div>
           ) : syncedLines.length > 0 ? (
             <div className="space-y-5 sm:space-y-6 py-[22vh] text-center">
@@ -359,7 +363,9 @@ export function KaraokeOverlay({
                 {lyricsNotFound ? 'Текст для этого трека не найден' : 'Загрузите текст песни'}
               </p>
               <p className="text-[13px] text-[#a6b2be]">
-                Сначала ищем в базе LRCLIB — если текста нет, ИИ автоматически напишет оригинальные строки под настроение трека.
+                {aiDisabled
+                  ? 'Ищем текст в открытой базе LRCLIB.'
+                  : 'Сначала ищем в базе LRCLIB — если текста нет, ИИ автоматически напишет оригинальные строки под настроение трека.'}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2.5">
                 <button
@@ -387,7 +393,7 @@ export function KaraokeOverlay({
       </div>
 
       {/* Bottom transport dock */}
-      <footer className="relative z-10 shrink-0 px-4 sm:px-8 py-3.5 bg-[#07101b]/90 border-t border-white/[0.06] backdrop-blur-md">
+      <footer className="relative z-10 shrink-0 px-4 sm:px-8 py-3.5 bg-[#07101b] border-t border-white/[0.06]">
         <div className="max-w-3xl mx-auto flex flex-col gap-2.5">
           <div className="flex items-center gap-2.5">
             <span className="font-mono tabular-nums text-[11px] text-[#6d7885] w-10 text-right">

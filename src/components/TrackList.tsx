@@ -13,7 +13,13 @@ import {
 } from 'lucide-react';
 import {useEffect, useRef, useState} from 'react';
 import {formatTime} from '../lib/format';
-import type {PlaylistItem, SortDirection, SortField, TrackItem} from '../types';
+import type {
+  ListDensityOption,
+  PlaylistItem,
+  SortDirection,
+  SortField,
+  TrackItem,
+} from '../types';
 import {CoverArt} from './CoverArt';
 
 interface TrackListProps {
@@ -39,7 +45,7 @@ interface TrackListProps {
   emptyHint?: string;
   onEmptyAction?: () => void;
   emptyActionLabel?: string;
-  compact?: boolean;
+  density?: ListDensityOption;
 }
 
 export function TrackList({
@@ -65,7 +71,7 @@ export function TrackList({
   emptyHint = 'Перетащите аудиофайлы в окно Imbiri или нажмите «Добавить треки».',
   onEmptyAction,
   emptyActionLabel = 'Добавить треки',
-  compact = false,
+  density = 'normal',
 }: TrackListProps) {
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [menuTab, setMenuTab] = useState<'actions' | 'playlists'>('actions');
@@ -168,7 +174,11 @@ export function TrackList({
                 }
               }}
               className={`group grid grid-cols-[28px_minmax(0,1fr)_auto] sm:grid-cols-[32px_minmax(0,1.6fr)_minmax(0,1fr)_64px_auto] xl:grid-cols-[32px_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_64px_auto] gap-3 items-center px-3 ${
-                compact ? 'py-1 min-h-[42px]' : 'py-2 min-h-[54px]'
+                density === 'compact'
+                  ? 'py-1 min-h-[40px]'
+                  : density === 'spacious'
+                    ? 'py-3 min-h-[66px]'
+                    : 'py-2 min-h-[54px]'
               } rounded-md transition-colors duration-100 ${
                 isCurrent ? 'bg-[#1d2530]' : 'hover:bg-[#20262d]'
               }`}
@@ -202,7 +212,13 @@ export function TrackList({
                   src={track.coverUrl}
                   presetId={track.coverPreset}
                   alt={track.title}
-                  className={compact ? 'w-7 h-7' : 'w-9 h-9'}
+                  className={
+                    density === 'compact'
+                      ? 'w-7 h-7'
+                      : density === 'spacious'
+                        ? 'w-11 h-11'
+                        : 'w-9 h-9'
+                  }
                   roundedClass="rounded"
                   onEditClick={() => onEditCover(track)}
                   editLabel="Обложка"

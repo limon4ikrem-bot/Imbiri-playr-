@@ -37,7 +37,7 @@ export function CoverArt({
 
   const content = (
     <div
-      className={`relative overflow-hidden shrink-0 select-none ${roundedClass} ${className}`}
+      className={`imbiri-cover relative overflow-hidden shrink-0 select-none ${roundedClass} ${className}`}
       style={{background: gradientBg}}
     >
       {activeSrc ? (

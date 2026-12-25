@@ -1,5 +1,6 @@
 import {
   Heart,
+  ListMusic,
   Mic2,
   PanelRight,
   Pause,
@@ -40,6 +41,8 @@ interface PlayerBarProps {
   onEditCover: (track: TrackItem) => void;
   onToggleNowPlayingPanel: () => void;
   onOpenKaraoke: () => void;
+  queueActive?: boolean;
+  onOpenQueue?: () => void;
 }
 
 export function PlayerBar({
@@ -66,6 +69,8 @@ export function PlayerBar({
   onEditCover,
   onToggleNowPlayingPanel,
   onOpenKaraoke,
+  queueActive = false,
+  onOpenQueue,
 }: PlayerBarProps) {
   const [seekingTime, setSeekingTime] = useState<number | null>(null);
   const displayTime = seekingTime !== null ? seekingTime : currentTime;
@@ -73,7 +78,7 @@ export function PlayerBar({
   const progressPercent = safeDuration > 0 ? Math.min(100, (displayTime / safeDuration) * 100) : 0;
 
   return (
-    <footer className="imbiri-glass-player shrink-0 bg-[#07101b] border-t border-white/[0.06] px-3 sm:px-5 py-2.5 select-none">
+    <footer className="shrink-0 bg-[#07101b] border-t border-white/[0.06] px-3 sm:px-5 py-2.5 select-none">
       {/* Compact seek strip on mobile */}
       <div className="md:hidden mb-2 flex items-center gap-2">
         <span className="font-mono tabular-nums text-[11px] text-[#6d7885] w-9">
@@ -296,6 +301,22 @@ export function PlayerBar({
             onToggleMute={onToggleMute}
           />
 
+          {onOpenQueue && (
+            <button
+              type="button"
+              onClick={onOpenQueue}
+              title="Очередь воспроизведения"
+              aria-label="Очередь"
+              className={`w-8 h-8 flex items-center justify-center rounded-md transition-colors cursor-pointer shrink-0 ${
+                queueActive
+                  ? 'bg-[#12283e] text-[#7cd9fc]'
+                  : 'text-[#a6b2be] hover:text-[#edf1f5] hover:bg-[#1d2530]'
+              }`}
+            >
+              <ListMusic className="w-4 h-4" />
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onOpenKaraoke}
@@ -310,7 +331,7 @@ export function PlayerBar({
           <button
             type="button"
             onClick={onToggleNowPlayingPanel}
-            title="Панель «Сейчас играет»"
+            title="Текст и очередь (справа)"
             aria-label="Панель «Сейчас играет»"
             className={`w-8 h-8 flex items-center justify-center rounded-md transition-colors cursor-pointer shrink-0 ${
               showNowPlayingPanel

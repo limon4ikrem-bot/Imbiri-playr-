@@ -16,6 +16,8 @@ interface AudiusTrack {
   duration?: number;
   genre?: string;
   mood?: string;
+  tags?: string | null;
+  description?: string | null;
   is_stream_gated?: boolean;
   artwork?: {
     '150x150'?: string;
@@ -39,6 +41,7 @@ interface OpenverseAudio {
   license_url?: string;
   source?: string;
   genres?: string[];
+  tags?: Array<{name?: string}>;
 }
 
 interface ItunesTrack {
@@ -64,6 +67,27 @@ function mapAudiusTrack(t: AudiusTrack): TrackItem | null {
   const coverUrl =
     t.artwork?.['480x480'] || t.artwork?.['1000x1000'] || t.artwork?.['150x150'] || null;
 
+  const tags = t.tags
+    ? t.tags
+        .split(',')
+        .map((tag) => tag.trim())
+        .filter(Boolean)
+    : undefined;
+
+  if (
+    hasAiTrackMarker({
+      title,
+      artist,
+      album: t.genre,
+      genre: t.genre,
+      mood: t.mood,
+      tags,
+      description: t.description,
+    })
+  ) {
+    return null;
+  }
+
   return {
     id: `aud-${t.id}`,
     title,
@@ -84,6 +108,7 @@ function mapAudiusTrack(t: AudiusTrack): TrackItem | null {
     hasCustomCover: false,
     genre: t.genre || undefined,
     mood: t.mood || undefined,
+    tags,
     isPreview: false,
   };
 }
@@ -106,11 +131,22 @@ function mapOpenverseTrack(t: OpenverseAudio): TrackItem | null {
   const genre = Array.isArray(t.genres) && t.genres.length > 0 ? t.genres[0] : undefined;
   const coverUrl = t.thumbnail || null;
 
+  const tags = Array.isArray(t.tags)
+    ? t.tags
+        .map((tag) => (tag?.name || '').trim())
+        .filter(Boolean)
+    : undefined;
+  const album = t.source === 'jamendo' ? 'Jamendo · CC' : 'Creative Commons';
+
+  if (hasAiTrackMarker({title, artist, album, genre, tags})) {
+    return null;
+  }
+
   return {
     id: `ov-${t.id}`,
     title,
     artist,
-    album: t.source === 'jamendo' ? 'Jamendo · CC' : 'Creative Commons',
+    album,
     duration: durationSec,
     size: 0,
     mimeType: 'audio/mpeg',
@@ -125,6 +161,7 @@ function mapOpenverseTrack(t: OpenverseAudio): TrackItem | null {
     coverUrl,
     hasCustomCover: false,
     genre,
+    tags,
     license: formatLicenseLabel(t.license),
     licenseUrl: t.license_url,
     isPreview: false,
@@ -306,7 +343,14 @@ export async function searchArchive(query: string, limit = 6): Promise<TrackItem
     docs.map(async (doc): Promise<TrackItem | null> => {
       const metaRes = await fetch(`${ARCHIVE_META_BASE}/${encodeURIComponent(doc.identifier)}`);
       if (!metaRes.ok) return null;
-      const meta = (await metaRes.json()) as {files?: ArchiveFile[]; metadata?: {subject?: string | string[]}};
+      const meta = (await metaRes.json()) as {
+        files?: ArchiveFile[];
+        metadata?: {
+          subject?: string | string[];
+          language?: string | string[];
+          description?: string | string[];
+        };
+      };
       const files = meta.files ?? [];
       const mp3 = files.find((f) => {
         if (!f.name || !f.name.toLowerCase().endsWith('.mp3')) return false;
@@ -323,6 +367,27 @@ export async function searchArchive(query: string, limit = 6): Promise<TrackItem
         .map(encodeURIComponent)
         .join('/')}`;
       const coverUrl = `https://archive.org/services/img/${encodeURIComponent(doc.identifier)}`;
+      const rawSubject = meta.metadata?.subject;
+      const tags = Array.isArray(rawSubject)
+        ? rawSubject.map((s) => String(s).trim()).filter(Boolean)
+        : typeof rawSubject === 'string'
+          ? rawSubject
+              .split(/[,;]/)
+              .map((s) => s.trim())
+              .filter(Boolean)
+          : undefined;
+      const rawLang = meta.metadata?.language;
+      const language = Array.isArray(rawLang)
+        ? rawLang.map((l) => String(l).trim()).filter(Boolean).join(', ')
+        : typeof rawLang === 'string'
+          ? rawLang.trim()
+          : undefined;
+      const rawDesc = meta.metadata?.description;
+      const description = Array.isArray(rawDesc) ? rawDesc.join(' ') : rawDesc;
+
+      if (hasAiTrackMarker({title: rawTitle, artist, tags, description})) {
+        return null;
+      }
 
       return {
         id: `arc-${doc.identifier}`,
@@ -342,6 +407,8 @@ export async function searchArchive(query: string, limit = 6): Promise<TrackItem
         externalCoverUrl: coverUrl,
         coverUrl,
         hasCustomCover: false,
+        tags,
+        language,
         license: formatArchiveLicense(doc.licenseurl),
         licenseUrl: doc.licenseurl,
         isPreview: false,
@@ -412,6 +479,7 @@ interface CcMixterFile {
 interface CcMixterItem {
   upload_id?: number;
   upload_name?: string;
+  upload_tags?: string;
   user_real_name?: string;
   user_name?: string;
   license_name?: string;
@@ -439,6 +507,15 @@ export async function searchCcMixter(query: string, limit = 14): Promise<TrackIt
     const artist = (item.user_real_name || item.user_name || 'ccMixter').trim();
     if (!title) continue;
     const duration = parseArchiveLength(mp3File.file_format_info?.ps);
+    const tags = item.upload_tags
+      ? item.upload_tags
+          .split(',')
+          .map((tag) => tag.trim())
+          .filter(Boolean)
+      : undefined;
+    if (hasAiTrackMarker({title, artist, album: 'ccMixter · CC', tags})) {
+      continue;
+    }
     tracks.push({
       id: `ccm-${item.upload_id}`,
       title,
@@ -457,6 +534,7 @@ export async function searchCcMixter(query: string, limit = 14): Promise<TrackIt
       externalCoverUrl: null,
       coverUrl: null,
       hasCustomCover: false,
+      tags,
       license: item.license_name ? `CC · ${item.license_name}` : 'Creative Commons',
       licenseUrl: item.license_url,
       isPreview: false,
@@ -795,8 +873,10 @@ export async function searchOnlineTracks(
     const singleLimit = providerFilter === 'archive' ? 8 : providerFilter === 'radio' ? 20 : 24;
     const raw = await runForProvider(providerFilter, singleLimit);
     return includeRelated && providerFilter !== 'radio'
-      ? raw.sort((a, b) => scoreSearchRelevance(b, trimmed) - scoreSearchRelevance(a, trimmed))
-      : raw;
+      ? raw
+          .filter((t) => !isAiGeneratedTrack(t))
+          .sort((a, b) => scoreSearchRelevance(b, trimmed) - scoreSearchRelevance(a, trimmed))
+      : raw.filter((t) => !isAiGeneratedTrack(t));
   }
 
   const allSettled = await Promise.allSettled([
@@ -815,7 +895,9 @@ export async function searchOnlineTracks(
     throw new Error('Не удалось связаться с серверами поиска');
   }
 
-  const combined = deduplicateSearchResults(interleaveGroups(groups));
+  const combined = deduplicateSearchResults(interleaveGroups(groups)).filter(
+    (t) => !isAiGeneratedTrack(t),
+  );
 
   // Rank exact matches first, then covers, remixes, and similar titles
   return combined.sort(
@@ -861,6 +943,96 @@ function shuffleArray<T>(list: T[]): T[] {
   return copy;
 }
 
+export const WAVE_MIN_DURATION_SEC = 40;
+export const WAVE_MAX_DURATION_SEC = 360;
+
+const BLOCKED_WAVE_PATTERNS: RegExp[] = [
+  /\bbest\s+(?:russian|music|songs|hits|mix|of\s+russian)\b/i,
+  /\brussian\s+(?:music|songs|hits|mix|compilation|playlist|beats\s+mix)\b/i,
+  /\b(?:top\s*\d+|megamix|mega\s+mix|non-?stop|full\s+album|compilation|playlist|ringtone|sound\s*effects?|sfx|test\s+audio|podcast|audiobook|interview)\b/i,
+  /(?:\bay\b[\s,!-]*){2,}/i,
+  /(?:\bай\b[\s,!-]*){2,}/i,
+  /(?:лучш(?:ая|ие|ий)\s+(?:русск\w+|музык\w+|песн\w+|хит\w+)|русск\w*\s+хит\w*|сборник|нон-?стоп|мега-?микс|аудиокниг\w*|подкаст|рингтон)/i,
+  /\b(?:hardbass\s+compilation|slav\s+music|blyat|cyka|meme\s+song|earrape|bass\s+boosted\s+meme)\b/i,
+];
+
+const AI_TRACK_PATTERNS: RegExp[] = [
+  /\b(?:suno(?:\s*ai)?|udio(?:\s*ai)?|boomy|riffusion|aiva|mubert|soundraw|beatoven|musicgen|audiocraft|stable\s*audio|lyria|sonauto|amper\s*music|loudly\s*ai|jukebox\s*ai|elevenlabs\s*music|chatgpt\s+song|midjourney\s+music|gemini\s+music)\b/i,
+  /\b(?:ai[-_\s]?(?:generated|music|song|track|cover|remix|vocal|voice|beat|album|artist|band|composer|version)|generated\s+(?:by|with)\s+(?:ai|suno|udio|boomy|riffusion)|made\s+(?:by|with)\s+(?:ai|suno|udio|boomy|riffusion)|created\s+(?:by|with)\s+(?:ai|suno|udio|boomy|riffusion)|a\.i\.\s*(?:music|song|track|cover|remix|generated|made|vocal)|artificial\s+intelligence\s+music|neural\s+(?:network\s+)?(?:music|track|song)|neuro\s*(?:track|music|song|cover))\b/i,
+  /(?:\((?:ai|a\.i\.|ии|нейро|нейросеть|suno|udio)\)|\[(?:ai|a\.i\.|ии|нейро|нейросеть|suno|udio)\]|#(?:ai|suno|sunoai|udio|udioai|aimusic|aisong|aitrack|aicover|ии|нейро|нейросеть|нейротрек)(?=$|[\s,;/|()[\]#_-]))/i,
+  /(?:нейро\s*(?:трек\w*|музык\w*|песн\w*|кавер\w*|ремикс\w*|бит\w*|вокал\w*|сет\w*|артист\w*|групп\w*|альбом\w*)|нейросет\w*|сгенерирован\w*\s+(?:ии|нейросет\w*|ai)|создан\w*\s+(?:ии|нейросет\w*|ai)|сделан\w*\s+(?:ии|нейросет\w*|ai)|(?:^|[\s,;/|()[\]#_-])(?:суно|удио)(?:$|[\s,;/|()[\]#_-]))/i,
+];
+
+const AI_TAG_REGEX =
+  /^(?:ai|a\.i\.|ai-music|aimusic|aisong|aitrack|aicover|ai-generated|aigenerated|suno|sunoai|udio|udioai|boomy|riffusion|musicgen|neurotrack|neurosounds|ии|нейро|нейросеть|нейротрек|нейромузыка|нейрокавер)$/i;
+
+function hasAiTrackMarker(meta: {
+  title?: string | null;
+  artist?: string | null;
+  album?: string | null;
+  genre?: string | null;
+  mood?: string | null;
+  fileName?: string | null;
+  tags?: string[] | null;
+  description?: string | null;
+}): boolean {
+  const text = [
+    meta.title,
+    meta.artist,
+    meta.album,
+    meta.genre,
+    meta.mood,
+    meta.fileName,
+    meta.description,
+    meta.tags?.join(' '),
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (text && AI_TRACK_PATTERNS.some((re) => re.test(text))) {
+    return true;
+  }
+  if (meta.tags && meta.tags.some((tag) => AI_TAG_REGEX.test(tag.trim()))) {
+    return true;
+  }
+  return false;
+}
+
+export function isAiGeneratedTrack(track: TrackItem): boolean {
+  if (!track) return false;
+  return hasAiTrackMarker({
+    title: track.title,
+    artist: track.artist,
+    album: track.album,
+    genre: track.genre,
+    mood: track.mood,
+    fileName: track.fileName,
+    tags: track.tags,
+  });
+}
+
+export function isBlockedWaveTrack(track: TrackItem): boolean {
+  if (!track) return true;
+  if (isAiGeneratedTrack(track)) return true;
+  const hay = `${track.title || ''} ${track.artist || ''} ${track.album || ''}`
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!hay) return true;
+  return BLOCKED_WAVE_PATTERNS.some((re) => re.test(hay));
+}
+
+export function isEligibleWaveTrack(track: TrackItem): boolean {
+  if (!track) return false;
+  if (track.streamProvider === 'radio') return false;
+  if (track.isPreview) return false;
+  if (isBlockedWaveTrack(track)) return false;
+  if (typeof track.duration !== 'number' || !Number.isFinite(track.duration)) return false;
+  return track.duration >= WAVE_MIN_DURATION_SEC && track.duration <= WAVE_MAX_DURATION_SEC;
+}
+
 function scoreTrackForTaste(track: TrackItem, taste: WaveTasteProfile): number {
   let score = Math.random() * 1.6;
   if (track.genre && taste.likedGenres[track.genre]) {
@@ -872,13 +1044,52 @@ function scoreTrackForTaste(track: TrackItem, taste: WaveTasteProfile): number {
   if (taste.dislikedArtists[track.artist]) {
     score -= taste.dislikedArtists[track.artist] * 4;
   }
-  // Prefer comfortable full songs (1:15 to 9:00) over multi-hour DJ mixes
-  if (track.duration >= 75 && track.duration <= 540) {
-    score += 2.2;
-  } else if (track.duration > 900) {
-    score -= 2.5;
+  // Prefer sweet-spot tracks (1:30 to 4:45) inside the strict 40s–6:00 window
+  if (track.duration >= 90 && track.duration <= 285) {
+    score += 1.6;
   }
   return score;
+}
+
+const RUSSIAN_META_REGEX =
+  /(?:^|[\s,;/|()[\]#_-])(ru|rus|russian|russkiy|рус|русск\w*|russia)(?:$|[\s,;/|()[\]#_-])/i;
+
+const RUSSIAN_WAVE_QUERIES: Record<WaveFilters['mood'], string[]> = {
+  any: ['русский рок', 'russian post punk', 'русский инди', 'sovietwave', 'russian synthwave', 'русский рэп'],
+  happy: ['русский поп', 'russian dance', 'русская электроника', 'russian indie pop'],
+  chill: ['русский инди', 'русский lofi', 'sovietwave', 'русская акустика'],
+  sad: ['russian post punk', 'русский рок', 'русский инди', 'sovietwave'],
+  energetic: ['русский рэп', 'russian phonk', 'русский рок', 'russian rap'],
+};
+
+export function isRussianTrack(track: TrackItem): boolean {
+  if (!track) return false;
+  if (
+    hasCyrillic(track.title) ||
+    hasCyrillic(track.artist) ||
+    hasCyrillic(track.album || '') ||
+    hasCyrillic(track.fileName || '') ||
+    hasCyrillic(track.genre || '') ||
+    hasCyrillic(track.mood || '')
+  ) {
+    return true;
+  }
+  if (track.language && RUSSIAN_META_REGEX.test(track.language)) {
+    return true;
+  }
+  if (track.tags && track.tags.some((tag) => hasCyrillic(tag) || RUSSIAN_META_REGEX.test(tag))) {
+    return true;
+  }
+  if (
+    (track.genre && RUSSIAN_META_REGEX.test(track.genre)) ||
+    (track.mood && RUSSIAN_META_REGEX.test(track.mood)) ||
+    (track.album && RUSSIAN_META_REGEX.test(track.album)) ||
+    RUSSIAN_META_REGEX.test(track.title) ||
+    RUSSIAN_META_REGEX.test(track.artist)
+  ) {
+    return true;
+  }
+  return false;
 }
 
 export async function fetchWaveBatch(
@@ -887,69 +1098,130 @@ export async function fetchWaveBatch(
   excludeIds: Set<string>,
 ): Promise<TrackItem[]> {
   const tasks: Promise<TrackItem[]>[] = [];
+  const onlyRussian = Boolean(filters.onlyRussian);
+  const matchesFilter = (track: TrackItem) =>
+    isEligibleWaveTrack(track) && (!onlyRussian || isRussianTrack(track));
 
   const topGenre = Object.entries(taste.likedGenres).sort((a, b) => b[1] - a[1])[0]?.[0];
   const topArtist = Object.entries(taste.likedArtists).sort((a, b) => b[1] - a[1])[0]?.[0];
+  const anyPool = onlyRussian ? RUSSIAN_WAVE_QUERIES.any : MOOD_QUERIES.any;
+  const anyPick = anyPool[Math.floor(Math.random() * anyPool.length)];
 
-  if (filters.genre === 'Lo-Fi') {
-    tasks.push(searchAudius('lofi beats chill', 20));
-    tasks.push(searchOpenverse('lofi', 14));
+  if (onlyRussian) {
+    const ruMoodList = RUSSIAN_WAVE_QUERIES[filters.mood] ?? RUSSIAN_WAVE_QUERIES.any;
+    const ruPick = ruMoodList[Math.floor(Math.random() * ruMoodList.length)];
+    const genreSuffix =
+      filters.genre !== 'any' ? ` ${filters.genre === 'Hip-Hop/Rap' ? 'rap' : filters.genre.toLowerCase()}` : '';
+    const queryPrimary = `${ruPick}${genreSuffix}`.trim();
+    const queryAlt = anyPool[(anyPool.indexOf(anyPick) + 1) % anyPool.length];
+
+    tasks.push(searchAudius(queryPrimary, 28));
+    tasks.push(searchAudius(queryAlt, 24));
+    tasks.push(searchOpenverse(queryPrimary, 20));
+    tasks.push(searchOpenverse(queryAlt, 16));
+    tasks.push(searchCcMixter(queryPrimary, 14));
+    tasks.push(searchArchive(queryPrimary, 6));
+    if (topArtist && (hasCyrillic(topArtist) || RUSSIAN_META_REGEX.test(topArtist))) {
+      tasks.push(searchAudius(topArtist, 14));
+    }
+  } else if (filters.genre === 'Lo-Fi') {
+    tasks.push(searchAudius('lofi beats chill', 24));
+    tasks.push(searchOpenverse('lofi', 16));
+    tasks.push(searchCcMixter('lofi chill', 12));
+    tasks.push(searchArchive('lofi', 6));
   } else if (filters.genre !== 'any') {
-    tasks.push(fetchTrendingAudius(filters.genre, 20));
-    tasks.push(searchOpenverse(filters.genre.toLowerCase(), 14));
+    const genreQuery = filters.genre.toLowerCase();
+    tasks.push(fetchTrendingAudius(filters.genre, 24));
+    tasks.push(searchOpenverse(genreQuery, 16));
+    tasks.push(searchCcMixter(genreQuery, 12));
+    tasks.push(searchArchive(genreQuery, 6));
   } else if (filters.character === 'familiar' && (topArtist || topGenre)) {
     if (topArtist) {
-      tasks.push(searchAudius(topArtist, 14));
-      tasks.push(searchOpenverse(topArtist, 10));
+      tasks.push(searchAudius(topArtist, 16));
+      tasks.push(searchOpenverse(topArtist, 12));
+      tasks.push(searchCcMixter(topArtist, 10));
+      tasks.push(searchArchive(topArtist, 5));
     }
-    if (topGenre) tasks.push(fetchTrendingAudius(topGenre, 18));
+    if (topGenre) {
+      tasks.push(fetchTrendingAudius(topGenre, 20));
+      tasks.push(searchOpenverse(topGenre.toLowerCase(), 12));
+    }
   } else if (filters.character === 'discovery') {
-    tasks.push(fetchTrendingAudius(undefined, 25));
-    const pick = MOOD_QUERIES.any[Math.floor(Math.random() * MOOD_QUERIES.any.length)];
-    tasks.push(searchOpenverse(pick, 14));
-    tasks.push(searchArchive(pick, 4));
+    tasks.push(fetchTrendingAudius(undefined, 28));
+    tasks.push(searchOpenverse(anyPick, 16));
+    tasks.push(searchCcMixter(anyPick, 14));
+    tasks.push(searchArchive(anyPick, 6));
   } else if (filters.mood !== 'any') {
     const mList = MOOD_QUERIES[filters.mood];
     const pick = mList[Math.floor(Math.random() * mList.length)];
-    tasks.push(searchAudius(pick, 20));
-    tasks.push(searchOpenverse(pick, 14));
+    tasks.push(searchAudius(pick, 24));
+    tasks.push(searchOpenverse(pick, 16));
+    tasks.push(searchCcMixter(pick, 12));
+    tasks.push(searchArchive(pick, 6));
   } else if (CHARACTER_QUERIES[filters.character]) {
     const cList = CHARACTER_QUERIES[filters.character]!;
     const pick = cList[Math.floor(Math.random() * cList.length)];
-    tasks.push(searchAudius(pick, 20));
-    tasks.push(searchOpenverse(pick, 14));
+    tasks.push(searchAudius(pick, 24));
+    tasks.push(searchOpenverse(pick, 16));
+    tasks.push(searchCcMixter(pick, 12));
+    tasks.push(searchArchive(pick, 6));
   } else {
-    tasks.push(fetchTrendingAudius(undefined, 22));
-    const pick = MOOD_QUERIES.any[Math.floor(Math.random() * MOOD_QUERIES.any.length)];
-    tasks.push(searchOpenverse(pick, 12));
+    tasks.push(fetchTrendingAudius(undefined, 26));
+    tasks.push(searchOpenverse(anyPick, 16));
+    tasks.push(searchCcMixter(anyPick, 12));
+    tasks.push(searchArchive(anyPick, 6));
     if (topArtist) {
-      tasks.push(searchAudius(topArtist, 10));
+      tasks.push(searchAudius(topArtist, 12));
     }
   }
 
   const settled = await Promise.allSettled(tasks);
+  const perSourceGroups = settled
+    .filter((r): r is PromiseFulfilledResult<TrackItem[]> => r.status === 'fulfilled')
+    .map((r) => r.value.filter(matchesFilter));
+
+  const interleaved = interleaveGroups(perSourceGroups);
   const combined: TrackItem[] = [];
   const seen = new Set<string>();
 
-  for (const res of settled) {
-    if (res.status !== 'fulfilled') continue;
-    for (const track of res.value) {
-      if (seen.has(track.id)) continue;
-      if (excludeIds.has(track.id)) continue;
-      if (taste.dislikedIds.includes(track.id)) continue;
-      seen.add(track.id);
-      combined.push(track);
-    }
+  for (const track of interleaved) {
+    if (seen.has(track.id)) continue;
+    if (excludeIds.has(track.id)) continue;
+    if (taste.dislikedIds.includes(track.id)) continue;
+    seen.add(track.id);
+    combined.push(track);
   }
 
   if (combined.length === 0) {
-    const fallback = await fetchTrendingAudius(undefined, 30);
-    return shuffleArray(
-      fallback.filter((t) => !taste.dislikedIds.includes(t.id)),
-    ).slice(0, 15);
+    const fallbackSettled = onlyRussian
+      ? await Promise.allSettled([
+          searchAudius('russian post punk', 32),
+          searchAudius('sovietwave', 28),
+          searchAudius('русский инди', 28),
+          searchOpenverse('sovietwave', 20),
+          searchArchive('русский рок', 6),
+        ])
+      : await Promise.allSettled([
+          fetchTrendingAudius(undefined, 36),
+          searchOpenverse(anyPick, 20),
+          searchCcMixter('electronic', 14),
+        ]);
+    const fallbackTracks = interleaveGroups(
+      fallbackSettled
+        .filter((r): r is PromiseFulfilledResult<TrackItem[]> => r.status === 'fulfilled')
+        .map((r) => r.value.filter(matchesFilter)),
+    );
+    const seenFb = new Set<string>();
+    const cleanFb: TrackItem[] = [];
+    for (const t of fallbackTracks) {
+      if (seenFb.has(t.id) || taste.dislikedIds.includes(t.id)) continue;
+      seenFb.add(t.id);
+      cleanFb.push(t);
+    }
+    return shuffleArray(cleanFb).slice(0, 18);
   }
 
   return combined
     .sort((a, b) => scoreTrackForTaste(b, taste) - scoreTrackForTaste(a, taste))
-    .slice(0, 22);
+    .slice(0, 24);
 }

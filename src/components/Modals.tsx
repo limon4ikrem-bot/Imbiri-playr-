@@ -28,7 +28,7 @@ function ModalShell({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#041118]/78 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#041118]/85"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -37,7 +37,7 @@ function ModalShell({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="imbiri-glass-modal w-full max-w-lg max-h-[88dvh] flex flex-col rounded-xl bg-[#131a24] border border-white/[0.08] shadow-2xl overflow-hidden"
+        className="w-full max-w-lg max-h-[88dvh] flex flex-col rounded-xl bg-[#131a24] border border-white/[0.08] shadow-2xl overflow-hidden"
       >
         <div className="shrink-0 flex items-center justify-between px-5 py-3.5 border-b border-white/[0.06]">
           <h2 className="text-[15px] font-semibold text-[#edf1f5] truncate">{title}</h2>

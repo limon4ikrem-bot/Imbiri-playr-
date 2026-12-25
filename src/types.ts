@@ -40,6 +40,8 @@ export interface TrackRecord {
   externalCoverUrl?: string | null;
   genre?: string;
   mood?: string;
+  tags?: string[];
+  language?: string;
   license?: string;
   licenseUrl?: string;
   isPreview?: boolean;
@@ -74,29 +76,51 @@ export interface PlaylistItem extends Omit<PlaylistRecord, 'coverBlob'> {
 }
 
 export type UiScaleOption = 'auto' | 0.9 | 1 | 1.1 | 1.2;
+
 export type StylePresetId =
   | 'imbiri'
-  | 'ios26'
+  | 'ios-matte'
   | 'spotify'
   | 'yandex'
   | 'soundcloud'
   | 'apple'
   | 'youtube'
   | 'vk'
-  | 'tidal';
+  | 'tidal'
+  | 'deezer'
+  | 'winamp'
+  | 'cyberpunk'
+  | 'synthwave'
+  | 'forest'
+  | 'minimal-light'
+  | 'sepia'
+  | 'dracula'
+  | 'nord'
+  | `custom-${string}`;
+
 export type ThemeId =
   | 'midnight'
   | 'ocean'
   | 'graphite'
   | 'oled'
-  | 'ios26'
+  | 'ios-matte'
   | 'spotify'
   | 'yandex'
   | 'soundcloud'
   | 'apple'
   | 'youtube'
   | 'vk'
-  | 'tidal';
+  | 'tidal'
+  | 'deezer'
+  | 'winamp'
+  | 'cyberpunk'
+  | 'synthwave'
+  | 'forest'
+  | 'minimal-light'
+  | 'sepia'
+  | 'dracula'
+  | 'nord';
+
 export type AccentId =
   | 'blue'
   | 'ice'
@@ -109,12 +133,37 @@ export type AccentId =
   | 'teal'
   | 'indigo'
   | 'violet'
+  | 'lime'
+  | 'cyber'
+  | 'pink'
+  | 'emerald'
+  | 'steel'
+  | 'terracotta'
+  | 'frost'
   | 'amber'
   | 'rose';
-export type GlassTone = 'crystal' | 'dark';
+
 export type BorderRadiusOption = 'sharp' | 'rounded' | 'pill';
 export type UiFontOption = 'manrope' | 'system' | 'mono';
+export type ListDensityOption = 'compact' | 'normal' | 'spacious';
+export type CoverShapeOption = 'square' | 'rounded' | 'circle';
+export type CardBorderOption = 'none' | 'thin' | 'strong';
 export type EqPreset = 'flat' | 'bass' | 'vocal' | 'rock' | 'electronic' | 'night';
+
+export interface CustomStylePreset {
+  id: `custom-${string}`;
+  name: string;
+  theme: ThemeId;
+  accent: AccentId;
+  customBgHex?: string;
+  customAccentHex?: string;
+  borderRadius: BorderRadiusOption;
+  listDensity: ListDensityOption;
+  coverShape: CoverShapeOption;
+  cardBorders: CardBorderOption;
+  uiFont: UiFontOption;
+  animationsEnabled: boolean;
+}
 
 export interface PlayerSettings {
   volume: number; // 0..100
@@ -128,17 +177,43 @@ export interface PlayerSettings {
   stylePreset?: StylePresetId;
   theme?: ThemeId;
   accent?: AccentId;
-  liquidGlass?: boolean;
-  glassTone?: GlassTone;
-  glassBlur?: number; // 6..40 px
-  glassOpacity?: number; // 18..82 %
+  customBgHex?: string;
+  customAccentHex?: string;
   borderRadius?: BorderRadiusOption;
   uiFont?: UiFontOption;
-  showAmbientGlow?: boolean;
+  listDensity?: ListDensityOption;
+  coverShape?: CoverShapeOption;
+  cardBorders?: CardBorderOption;
+  animationsEnabled?: boolean;
+  customPresets?: CustomStylePreset[];
   eqPreset?: EqPreset;
   autoFetchLyrics?: boolean;
   karaokeAutoScroll?: boolean;
-  compactList?: boolean;
+  disableAiGeneration?: boolean;
+}
+
+export interface DesktopAudioPayload {
+  name: string;
+  mimeType: string;
+  data: Uint8Array;
+}
+
+interface LaunchParamsLike {
+  files?: Array<{getFile: () => Promise<File>}>;
+}
+
+declare global {
+  interface Window {
+    imbiriDesktop?: {
+      isElectron: boolean;
+      platform: string;
+      getPendingAudioFiles?: () => Promise<DesktopAudioPayload[]>;
+      onOpenAudioFiles?: (callback: (payloads: DesktopAudioPayload[]) => void) => () => void;
+    };
+    launchQueue?: {
+      setConsumer: (consumer: (launchParams: LaunchParamsLike) => void | Promise<void>) => void;
+    };
+  }
 }
 
 export type WaveCharacter = 'any' | 'familiar' | 'discovery' | 'calm' | 'energetic';
@@ -159,6 +234,7 @@ export interface WaveFilters {
   mood: WaveMood;
   genre: WaveGenre;
   includeFavorites?: boolean;
+  onlyRussian?: boolean;
 }
 
 export interface WaveTasteProfile {
